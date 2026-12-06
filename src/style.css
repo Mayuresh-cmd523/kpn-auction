@@ -357,3 +357,94 @@ button{max-width:100%;white-space:normal}
  aside{width:230px}
  .main{width:calc(100% - 230px);margin-left:230px}
 }
+
+/* KPN layout refinement — consistent alignment and fluid sizing */
+.app{display:flex;align-items:stretch}
+aside{flex:0 0 246px;min-width:0}
+.main{flex:1 1 auto;width:auto;min-width:0;max-width:none;margin-left:246px;margin-right:0;padding:0 clamp(18px,2.4vw,38px) 34px}
+.main>header{position:sticky;top:0;z-index:4;background:#f3f5f8ee;backdrop-filter:blur(12px)}
+.main>header>div{min-width:0}
+.main>header h2{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.main> :not(header){width:100%;min-width:0}
+.main>.hero,.main>.stats,.main>.panel,.main>.cols,.main>.cards,.main>.toolbar,.main>.table,.main>.form,.main>.projector{max-width:100%}
+.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:stretch}
+.stats article{min-width:0}
+.cols{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:stretch}
+.cols>.panel{height:100%;min-width:0}
+.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));align-items:stretch}
+.cards>article{min-width:0;overflow-wrap:anywhere}
+.toolbar{justify-content:flex-start;align-items:center}
+.toolbar>p{flex:1 1 100%;min-width:0}
+.toolbar>input{flex:1 1 220px;width:auto;max-width:420px}
+.toolbar>.actions{display:flex;flex-wrap:wrap;min-width:0}
+.form{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));align-items:end}
+.form>h3,.form>p{grid-column:1/-1}
+.form>label{min-width:0}
+.form>button{justify-self:start}
+.table{width:100%;max-width:100%;overflow:auto;overscroll-behavior-x:contain}
+.table table{width:100%;min-width:620px}
+.panel{overflow-wrap:anywhere}
+.panel .actions{flex-wrap:wrap}
+.bid{display:flex;align-items:center;gap:12px}
+.bid>span{min-width:0}
+.bid>span:last-child{flex:0 1 auto}
+input,select,textarea{max-width:100%;min-width:0}
+button{max-width:100%;line-height:1.25}
+.player{min-width:0}
+.player>div{flex:0 0 clamp(88px,15vw,150px);width:clamp(88px,15vw,150px);height:clamp(104px,16vw,160px)}
+.view-controls{align-items:center}
+.projector{width:100%;min-width:0}
+.projector-top,.projector-section-title{min-width:0}
+.projector-brand{min-width:0}
+.projector-brand>span:last-child{min-width:0;overflow-wrap:anywhere}
+.projector-controls{min-width:0}
+.projector-teams{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+@media(min-width:1500px){.main{padding-left:clamp(38px,3vw,64px);padding-right:clamp(38px,3vw,64px)}.main> :not(header){max-width:1500px}.main>header{max-width:1500px}}
+@media(min-width:761px) and (max-width:1100px){aside{flex-basis:210px;width:210px;padding:22px 12px}aside>button{font-size:12px;padding:10px}.main{margin-left:210px;width:calc(100% - 210px);padding-left:18px;padding-right:18px}.cols{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}.main>header{height:82px}}
+@media(max-width:760px){
+.app{display:block}
+aside{width:100%;height:auto;min-height:58px;flex:0 0 auto;justify-content:flex-start;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;scroll-snap-type:x proximity}
+aside>button{flex:0 0 auto;scroll-snap-align:start}
+.main{width:100%;max-width:none;margin:0;padding:0 14px calc(92px + env(safe-area-inset-bottom))}
+.main>header{position:relative;top:auto;min-height:66px;height:auto;padding:11px 0;gap:8px}
+.main>header h2{font-size:20px}
+.header-actions{flex:0 0 auto;gap:6px}
+.header-actions .connected{display:none}
+.header-actions .secondary{font-size:10px;padding:8px 9px}
+.hero{padding:22px 18px;margin:14px 0}
+.hero h1{font-size:clamp(30px,8.8vw,42px)}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stats article{padding:12px}
+.stats b{font-size:clamp(20px,6vw,25px)}
+.cols{grid-template-columns:minmax(0,1fr);gap:10px}
+.cols>.panel{height:auto}
+.cards{grid-template-columns:minmax(0,1fr);gap:10px}
+.form{grid-template-columns:minmax(0,1fr);gap:12px}
+.form>h3,.form>p{grid-column:auto}
+.form>button{width:100%;justify-self:stretch}
+.toolbar{gap:8px;margin:13px 0}
+.toolbar>p{flex-basis:100%;margin:0}
+.toolbar>input{flex:1 1 100%;width:100%;max-width:none}
+.toolbar>button,.toolbar>.upload{flex:1 1 auto;text-align:center}
+.toolbar>.actions{width:100%;display:flex;flex-wrap:wrap}
+.toolbar>.actions button{flex:1 1 130px}
+.panel{padding:14px;margin:11px 0}
+.panel h3{font-size:16px}
+.bid{align-items:flex-start;flex-wrap:wrap}
+.bid>span:last-child{margin-left:auto}
+.actions button{flex:0 1 auto}
+.player{align-items:flex-start;gap:11px}
+.player>div{flex:0 0 88px;width:88px;height:106px}
+.player h2{font-size:19px;overflow-wrap:anywhere}
+.price{font-size:27px}
+.table{width:calc(100% + 28px);max-width:none;margin-left:-14px;margin-right:-14px;border-radius:0}
+.table table{min-width:600px}
+.view-controls{justify-content:flex-start}
+.projector{margin:10px 0;padding:15px;border-radius:13px}
+.projector-top{align-items:flex-start;flex-wrap:wrap;gap:12px}
+.projector-controls{width:100%;justify-content:flex-start}
+.projector-stage{grid-template-columns:minmax(0,1fr);padding:24px 0;gap:16px}
+.projector-visual{min-height:180px;max-height:270px;aspect-ratio:16/9}
+.projector-teams{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+}
+@media(max-width:390px){.main{padding-left:10px;padding-right:10px}.stats{gap:7px}.stats article{padding:10px}.header-actions .secondary{font-size:9px;padding:7px}.toolbar>button,.toolbar>.upload{font-size:10px;padding:9px 7px}.projector-teams{grid-template-columns:minmax(0,1fr)}}
