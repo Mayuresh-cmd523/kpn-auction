@@ -448,3 +448,26 @@ aside>button{flex:0 0 auto;scroll-snap-align:start}
 .projector-teams{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
 }
 @media(max-width:390px){.main{padding-left:10px;padding-right:10px}.stats{gap:7px}.stats article{padding:10px}.header-actions .secondary{font-size:9px;padding:7px}.toolbar>button,.toolbar>.upload{font-size:10px;padding:9px 7px}.projector-teams{grid-template-columns:minmax(0,1fr)}}
+
+/* Fullscreen auction: expand only the active main screen; keep navigation outside */
+.main:fullscreen{
+ width:100vw!important;
+ max-width:none!important;
+ height:100vh;
+ min-height:100vh;
+ margin:0!important;
+ padding:clamp(14px,2.2vw,32px)!important;
+ overflow-y:auto;
+ overflow-x:hidden;
+ background:#f3f5f8;
+ box-sizing:border-box;
+}
+.main:fullscreen>header{position:sticky;top:0;z-index:20}
+.main:fullscreen .table{max-width:100%}
+.main:fullscreen .projector{max-width:none}
+.main:fullscreen .esc-control{position:fixed;right:18px;top:18px;z-index:50;box-shadow:0 6px 24px #0003}
+@media(max-width:760px){
+ .main:fullscreen{padding:12px 12px calc(18px + env(safe-area-inset-bottom))!important}
+ .main:fullscreen>header{position:sticky;top:0}
+ .main:fullscreen .esc-control{right:10px;top:10px}
+}
