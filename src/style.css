@@ -540,3 +540,112 @@ aside>button:hover{transform:translateX(3px)}
  .outbid-alert{font-size:14px}
  .main .cols .panel:first-child .actions button{min-height:44px}
 }
+
+
+/* KPN PREMIER LEAGUE S2 — IPL broadcast / premium gold theme */
+:root{
+ color-scheme:dark;
+ --kpn-bg:#090b10;
+ --kpn-surface:#11151d;
+ --kpn-surface-2:#171d28;
+ --kpn-border:#2a303c;
+ --kpn-gold:#e8bd62;
+ --kpn-gold-bright:#f6d88e;
+ --kpn-text:#f4f1e9;
+ --kpn-muted:#a5a9b2;
+ --kpn-red:#e45b4f;
+ font-family:'Inter',sans-serif;
+ color:var(--kpn-text);
+ background:var(--kpn-bg);
+}
+html,body{background:var(--kpn-bg);color:var(--kpn-text)}
+body,.app{background:radial-gradient(ellipse at 78% -18%,#29200f 0,transparent 38%),var(--kpn-bg);color:var(--kpn-text);font-family:'Inter',sans-serif}
+.app{min-height:100vh}
+aside{background:linear-gradient(180deg,#151922,#0d1017);border-right:1px solid #30303a;box-shadow:8px 0 30px #0005}
+aside .gold{color:var(--kpn-gold);font-family:'Outfit','Inter',sans-serif;letter-spacing:-1.4px}
+aside .gold small{color:#b7a27b}
+aside>p,aside small{color:#9298a4}
+aside>button{color:#b8bdc7;background:transparent}
+aside>button:hover{background:#26232a;color:var(--kpn-gold)}
+aside>button.sel{background:linear-gradient(100deg,#4b3a1d,#292317);color:var(--kpn-gold-bright);box-shadow:inset 3px 0 var(--kpn-gold)}
+aside footer{border-color:#30303a;color:#e7e2d8}
+aside footer button{background:#252a34;color:#e6dfd0}
+.main{color:var(--kpn-text)}
+.main>header{border-color:#292e38}
+header small,.hero small,.player small{color:#aaa18d}
+header h2{color:#f6f1e5;font-family:'Outfit','Inter',sans-serif}
+.connected{background:#18352b;color:#8de0b3;border:1px solid #2b6048}
+button{background:linear-gradient(135deg,#f0cf82,#c9983e);color:#17130b;border:1px solid #f5d995;border-radius:9px;font-weight:800;box-shadow:0 5px 16px #c28b3024}
+button:hover{background:linear-gradient(135deg,#ffe5a4,#d7a84d);color:#17130b;box-shadow:0 8px 22px #d3a34b35}
+button.secondary{background:#242a35;border:1px solid #3a414e;color:#e6dfd1;box-shadow:none}
+button.secondary:hover{background:#303846;color:#fff}
+button.red{background:#3a1e20;border:1px solid #703537;color:#ffaaa3;box-shadow:none}
+input,select,textarea{background:#0e1219;color:#f3efe6;border:1px solid #343b48;border-radius:9px;font-family:'Inter',sans-serif}
+input:focus,select:focus,textarea:focus{border-color:var(--kpn-gold);box-shadow:0 0 0 3px #e8bd6226}
+input::placeholder,textarea::placeholder{color:#747d8b}
+label{color:#c0b9aa}
+.hero{background:radial-gradient(ellipse at 85% 15%,#6d522433,transparent 38%),linear-gradient(115deg,#171b24,#242019 70%,#302719);border:1px solid #5a4728;border-radius:18px;color:#fff;box-shadow:0 18px 48px #0004}
+.hero:after{color:#e8bd620d}
+.hero small{color:var(--kpn-gold)}
+.hero h1{color:#fff8e9;font-family:'Outfit','Inter',sans-serif}
+.hero i{color:var(--kpn-gold-bright)}
+.hero p,.muted{color:#b2b4bb}
+.stats article,.panel{background:linear-gradient(145deg,#171c26,#11151d);border:1px solid var(--kpn-border);border-radius:14px;box-shadow:0 8px 25px #0003}
+.stats article{border-top:2px solid #94723a}
+.stats small{color:#a9a18f}
+.stats b{color:var(--kpn-gold-bright);font-family:'Outfit','Inter',sans-serif}
+.panel h3,.cards article h3{color:#f2e9d5;font-family:'Outfit','Inter',sans-serif}
+.cols{gap:18px}
+.cards article{background:linear-gradient(145deg,#1b202a,#12161e);border:1px solid #303743;border-radius:13px;box-shadow:0 7px 22px #0003}
+.cards article h3{color:#f2e9d5}
+.cards article small{color:#aaa18f}
+.player>div{background:#252a34;border:1px solid #3a414b}
+.placeholder{color:var(--kpn-gold)}
+.player h2{color:#f5eddd;font-family:'Outfit','Inter',sans-serif}
+.price,.bid strong{color:var(--kpn-gold-bright)}
+.bid{border-color:#2d333e;color:#e1ded6}
+.bid small{color:#999eaa}
+.toolbar p{color:#aaaeb8}
+.upload{background:#282a2d;color:var(--kpn-gold-bright);border:1px solid #57482d}
+.table{background:#11151d;border:1px solid #2b303a;border-radius:13px}
+table{background:transparent}
+th{background:#20242d;color:#c8ad72}
+td{color:#ddd9d0;border-color:#292f39}
+th,td{border-bottom-color:#2c323d}
+tbody tr:hover{background:#242831}
+.login{background:radial-gradient(ellipse at 50% 0%,#4b391d66,transparent 42%),linear-gradient(145deg,#080a0f,#11151d 65%,#1a1711)}
+.login section,.setup{background:linear-gradient(145deg,#191e28,#10141b);border:1px solid #4b402d;border-radius:20px;box-shadow:0 25px 80px #0009}
+.login .gold{font:800 36px 'Outfit',sans-serif;color:var(--kpn-gold)}
+.login small{color:#b9ad91;letter-spacing:1.5px}
+.login h1{color:#fff8e9;font:800 43px/1.04 'Outfit','Inter',sans-serif}
+.login h1 i{color:var(--kpn-gold-bright)}
+.login form{gap:15px}
+.login form button{padding:14px}
+.error{color:#ffaaa3}
+.setup{color:var(--kpn-text)}
+.setup code{color:var(--kpn-gold)}
+.outbid-alert{background:#3b2d16;border:1px solid #8e6a2b;color:#ffe0a0}
+.projector{background:radial-gradient(ellipse at 78% 18%,#4d3a1d 0,transparent 36%),radial-gradient(ellipse at 10% 85%,#2c2417 0,transparent 32%),linear-gradient(135deg,#07090e,#121722 58%,#1b1710);border:1px solid #594729;box-shadow:0 28px 80px #0008;color:#fff8e9}
+.projector:before{background-image:linear-gradient(#e8bd6212 1px,transparent 1px),linear-gradient(90deg,#e8bd6212 1px,transparent 1px)}
+.projector h1,.projector h2{font-family:'Outfit','Inter',sans-serif;color:#fff4dc}
+.projector h2,.projector .projector-price{color:var(--kpn-gold-bright)}
+.projector .cards article{background:linear-gradient(145deg,#20232b,#151820);border:1px solid #594729;color:#f3ead7}
+.projector .cards article h2{color:var(--kpn-gold-bright)}
+.projector-live{color:#f0d58e}
+.projector-live i{background:#e8bd62}
+.projector-brand .projector-mark{background:linear-gradient(135deg,#f5d98e,#a9782c);color:#17130b}
+.projector .projector-eyebrow{color:var(--kpn-gold);letter-spacing:2px}
+.projector .projector-sub{color:#bcb4a5}
+.projector .projector-leading{color:#f3d58f}
+.foot{color:#8e929b}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e8bd6280;outline-offset:2px}
+.main:fullscreen{background:var(--kpn-bg)}
+@media(max-width:760px){
+ aside{background:#11151d;border-top:1px solid #55472e;box-shadow:0 -8px 25px #0008}
+ aside>button{color:#c1b9a8}
+ aside>button.sel{background:#3b301d;color:var(--kpn-gold-bright);box-shadow:inset 0 -3px var(--kpn-gold)}
+ .hero{border-radius:14px}
+ .login section,.setup{padding:27px}
+ .projector{border-radius:14px}
+}
+@media(prefers-reduced-motion:reduce){.app,.hero,.hero h1,.hero p,.stats article,.cards>article,.panel,.form,.table,.projector{animation:none!important}}
