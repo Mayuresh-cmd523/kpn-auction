@@ -471,3 +471,6 @@ aside>button{flex:0 0 auto;scroll-snap-align:start}
  .main:fullscreen>header{position:sticky;top:0}
  .main:fullscreen .esc-control{right:10px;top:10px}
 }
+
+/* Keep the global realtime / sign-out toolbar out of fullscreen content */
+.main:fullscreen>header{display:none!important}
