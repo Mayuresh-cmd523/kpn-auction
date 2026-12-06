@@ -474,3 +474,52 @@ aside>button{flex:0 0 auto;scroll-snap-align:start}
 
 /* Keep the global realtime / sign-out toolbar out of fullscreen content */
 .main:fullscreen>header{display:none!important}
+
+/* KPN broadcast polish: restrained motion, depth and responsive micro-interactions */
+:root{scroll-behavior:smooth}
+.app{animation:kpn-page-in .55s cubic-bezier(.2,.75,.25,1) both}
+.main>header{transition:background .25s ease,box-shadow .25s ease}
+.main>header h2{animation:kpn-heading-in .42s cubic-bezier(.2,.8,.2,1) both}
+.hero{position:relative;isolation:isolate;overflow:hidden;animation:kpn-rise .65s .04s both cubic-bezier(.2,.75,.25,1)}
+.hero:after{content:"";position:absolute;z-index:-1;width:340px;height:340px;right:-100px;top:-180px;border-radius:50%;background:radial-gradient(circle,#d8b66b35 0,transparent 70%);pointer-events:none;animation:kpn-glow 7s ease-in-out infinite alternate}
+.hero h1{animation:kpn-rise .7s .12s both}
+.hero p{animation:kpn-rise .7s .2s both}
+.stats article,.cards>article,.panel,.form,.table{animation:kpn-rise .5s both cubic-bezier(.2,.75,.25,1)}
+.stats article:nth-child(2),.cards>article:nth-child(2){animation-delay:.06s}
+.stats article:nth-child(3),.cards>article:nth-child(3){animation-delay:.12s}
+.stats article:nth-child(4),.cards>article:nth-child(4){animation-delay:.18s}
+.stats article{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.stats article:hover{transform:translateY(-3px);box-shadow:0 12px 28px #18243a12}
+.panel,.cards>article{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.cards>article:hover{transform:translateY(-3px);box-shadow:0 14px 32px #18243a14}
+button,.upload{transition:transform .16s ease,box-shadow .2s ease,background-color .2s ease,border-color .2s ease,filter .2s ease}
+button:hover,.upload:hover{filter:brightness(1.035);box-shadow:0 7px 18px #15233a18}
+button:active,.upload:active{transform:translateY(1px) scale(.985)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #c99d4a88;outline-offset:2px}
+aside>button{transition:background .2s ease,color .2s ease,transform .18s ease,padding-left .18s ease}
+aside>button:hover{transform:translateX(3px)}
+.player img,.player>div img,.projector-visual img{transition:transform .45s cubic-bezier(.2,.75,.25,1),filter .3s ease}
+.player:hover img,.projector-visual:hover img{transform:scale(1.035)}
+.price{animation:kpn-price-in .45s cubic-bezier(.16,1,.3,1) both}
+.connected{animation:kpn-pulse 2.4s ease-in-out infinite}
+.projector{animation:kpn-rise .6s both}
+.projector-live i{animation:kpn-pulse 1.5s ease-in-out infinite}
+.projector-stage{animation:kpn-stage-in .7s .08s both}
+.projector-visual{overflow:hidden}
+.projector-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#ffffff14 48%,transparent 68%);transform:translateX(-120%);animation:kpn-sheen 5.5s 1s ease-in-out infinite;pointer-events:none}
+.esc-control{animation:kpn-control-in .25s ease-out both}
+.main:fullscreen{animation:kpn-fullscreen-in .3s ease-out both}
+@keyframes kpn-page-in{from{opacity:0}to{opacity:1}}
+@keyframes kpn-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes kpn-heading-in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes kpn-price-in{from{opacity:0;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes kpn-glow{from{transform:translate3d(-15px,8px,0) scale(.9);opacity:.55}to{transform:translate3d(12px,24px,0) scale(1.12);opacity:1}}
+@keyframes kpn-pulse{0%,100%{opacity:1}50%{opacity:.48}}
+@keyframes kpn-stage-in{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+@keyframes kpn-sheen{0%,55%{transform:translateX(-120%)}78%,100%{transform:translateX(120%)}}
+@keyframes kpn-control-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes kpn-fullscreen-in{from{opacity:.85;transform:scale(.995)}to{opacity:1;transform:scale(1)}}
+@media(hover:none){button:hover,.upload:hover,.cards>article:hover,.stats article:hover{transform:none;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
