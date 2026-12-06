@@ -112,3 +112,84 @@ tbody tr:hover{background:#f8fbf8}
  .foot span{display:none}
  .login section,.setup{padding:28px}
 }
+
+
+/* KPN Auction — bold stadium-inspired redesign */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+:root{font-family:'Inter',sans-serif;color:#182334;background:#f3f5f8;font-synthesis:none;text-rendering:optimizeLegibility}
+body,.app{background:#f3f5f8;color:#182334;font-family:'Inter',sans-serif}
+button{background:#f05a38;color:#fff;border-radius:8px;padding:11px 16px;font:700 13px 'Inter',sans-serif;box-shadow:none;transition:background .16s,transform .16s}
+button:hover{background:#d94728;transform:translateY(-1px);box-shadow:none}
+button:disabled{opacity:.45;transform:none}
+button.secondary{background:#e8edf3;color:#34465e}
+button.secondary:hover{background:#dce4ed}
+button.red{background:#fff0ed;color:#c3422c}
+input,select{background:#fff;color:#182334;border:1px solid #d9e0e9;border-radius:8px;padding:11px 12px;font:14px 'Inter',sans-serif}
+input:focus,select:focus{outline:0;border-color:#f0785e;box-shadow:0 0 0 3px #f05a3818}
+label{color:#5f6d80;font:600 12px 'Inter',sans-serif}
+aside{width:246px;background:#17263b;color:#fff;border:0;padding:27px 17px;box-shadow:5px 0 24px #17263b16}
+aside .gold{font:800 30px 'Outfit',sans-serif;letter-spacing:-1px;color:#fff;padding:0 10px}
+aside .gold small{color:#f28a70;font:700 9px 'Inter',sans-serif;letter-spacing:2px}
+aside>p,aside small{color:#9baabd;font:700 9px 'Inter',sans-serif;letter-spacing:1.4px}
+aside>p{padding:0 10px;margin:4px 0 22px}
+aside>button{background:transparent;color:#b9c5d4;text-align:left;border-radius:8px;padding:12px 13px;box-shadow:none;font:600 13px 'Inter',sans-serif}
+aside>button:hover{background:#243852;color:#fff;transform:none;box-shadow:none}
+aside>button.sel{background:#f05a38;color:#fff;box-shadow:none}
+aside footer{border-top:1px solid #34445a;color:#fff;padding:17px 10px 0}
+aside footer small{color:#a8b5c5}
+aside footer button{background:#263951;color:#fff}
+.main{margin-left:246px;padding:0 40px;max-width:1680px}
+header{height:96px;border-bottom:1px solid #dfe5ec}
+header small,.hero small,.player small{font:700 10px 'Inter',sans-serif;letter-spacing:1.3px;color:#77869a}
+header h2{font:700 27px 'Outfit',sans-serif;letter-spacing:-.5px;color:#17263b;margin:4px 0}
+.connected{background:#e5f4ec;color:#238252;padding:7px 11px;border-radius:30px;font:700 10px 'Inter',sans-serif}
+.hero{margin:25px 0;padding:38px 40px;background:linear-gradient(115deg,#17263b 0%,#263d59 70%,#304d69 100%);border:0;border-radius:13px;color:#fff;position:relative;overflow:hidden}
+.hero:after{content:'KPN';position:absolute;right:30px;bottom:-43px;font:800 170px 'Outfit',sans-serif;color:#ffffff0b;letter-spacing:-12px;pointer-events:none}
+.hero small{color:#ffad94}
+.hero h1{font:800 52px/1.02 'Outfit',sans-serif;letter-spacing:-1.5px;color:#fff;margin:14px 0}
+.hero i{font-style:normal;color:#ff8b6e}
+.hero p{color:#c2ccda;font-size:13px}
+.hero button{background:#f05a38}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+.stats article,.panel{background:#fff;border:1px solid #e3e8ef;border-radius:11px;padding:19px;box-shadow:0 3px 12px #20344d08}
+.stats article{border-top:3px solid #f05a38}
+.stats small{color:#7b899b;font:700 10px 'Inter',sans-serif;letter-spacing:1px}
+.stats b{font:700 29px 'Outfit',sans-serif;color:#17263b;margin-top:8px}
+.panel h3{font:700 19px 'Outfit',sans-serif;color:#17263b;margin:0 0 17px}
+.cols{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+.player>div{background:#e9edf3;border-radius:9px}
+.placeholder{font:800 76px 'Outfit',sans-serif;color:#f05a38}
+.player h2{font:700 29px 'Outfit',sans-serif;color:#17263b}
+.price{font:700 34px 'Outfit',sans-serif;color:#f05a38}
+.bid{border-bottom:1px solid #edf0f4;color:#28384d}
+.bid strong{color:#f05a38}
+.toolbar{gap:10px}
+.toolbar>input{max-width:320px}
+.upload{background:#e8edf3;color:#34465e;border-radius:8px;padding:11px 13px}
+.form{gap:15px}
+.cards article{background:#fff;border:1px solid #e3e8ef;border-radius:11px;box-shadow:0 3px 12px #20344d08}
+.cards article h3{font:700 18px 'Outfit',sans-serif;color:#17263b}
+.table{padding:0;overflow:auto}
+.table h3{padding:19px 19px 0}
+table{white-space:nowrap}
+th{background:#f6f8fa;color:#718096;font:700 10px 'Inter',sans-serif;letter-spacing:1px}
+td{color:#34445a}
+th,td{padding:13px;border-bottom:1px solid #e9edf2}
+tbody tr:hover{background:#f8fafc}
+.projector{background:#101c2d;border:1px solid #2d405a;border-radius:13px;color:#fff}
+.projector h1,.projector h2{font-family:'Outfit',sans-serif}
+.projector h2{color:#ff8b6e}
+.projector .cards article{background:#1c2d44;border-color:#344a65;color:#fff}
+.projector .cards article h2{color:#ff8b6e}
+.foot{color:#8793a3;font:700 9px 'Inter',sans-serif;letter-spacing:1.4px}
+.login{background:radial-gradient(ellipse at 50% 0%,#dce5ef,#f3f5f8 65%)}
+.login section,.setup{background:#fff;border:1px solid #e0e6ed;border-radius:14px;box-shadow:0 18px 50px #17263b14}
+.login .gold{font:800 34px 'Outfit',sans-serif;color:#17263b}
+.login small{color:#78879a;font:700 10px 'Inter',sans-serif;letter-spacing:1.3px}
+.login h1{font:800 43px/1.04 'Outfit',sans-serif;letter-spacing:-1px;color:#17263b}
+.login h1 i{color:#f05a38;font-style:normal}
+.login form{gap:15px}
+.login form button{padding:14px}
+.setup code{color:#f05a38}
+@media(max-width:1000px){.main{padding:0 22px}}
+@media(max-width:700px){aside{width:100%;height:auto;inset:auto 0 0 0;padding:7px 6px calc(7px + env(safe-area-inset-bottom));background:#17263b;border:0;display:flex;flex-direction:row;justify-content:space-around;gap:2px}aside .gold,aside>p,aside footer{display:none}aside>button{font-size:10px;text-align:center;flex:1;padding:10px 2px;white-space:nowrap}.main{margin:0;padding:0 14px 88px}.toolbar>input{max-width:none;flex:1 1 100%}.toolbar .upload{flex:1;text-align:center}.toolbar>button{flex:1}.hero h1{font-size:39px}}
