@@ -1,0 +1,1 @@
+import{createClient}from'@supabase/supabase-js';const u=import.meta.env.VITE_SUPABASE_URL,k=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;export const ready=!!u&&!!k&&!k.includes('PASTE_');export const db=ready?createClient(u,k,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
