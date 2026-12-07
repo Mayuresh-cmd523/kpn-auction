@@ -1044,3 +1044,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .projector-notes{background:#ffffff12;border:1px solid #d5b77d66;border-left:3px solid #d5b77d;color:#f1eee7;max-width:720px}
 .projector-notes b{color:#e0c38e}
 .projector-notes p{font-size:15px}
+
+/* Live sale celebration shared across operator, team and projector screens */
+.sold-celebration{position:fixed;z-index:9999;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;background:radial-gradient(ellipse at center,#101f35df 0%,#101f35a8 48%,#101f3522 100%);animation:sold-backdrop .42s ease-out both}
+.sold-burst{font:1000 clamp(76px,18vw,190px)/.9 'Outfit','Inter',sans-serif;letter-spacing:-.07em;color:#f7d68e;text-shadow:0 7px 0 #9c7133,0 14px 45px #0009;animation:sold-pop .72s cubic-bezier(.16,1.4,.35,1) both}
+.sold-player{margin-top:25px;color:#fff;font:800 clamp(22px,4vw,42px) 'Outfit','Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;animation:sold-rise .55s .16s both}
+.sold-details{margin-top:10px;color:#f3dcae;font:700 clamp(14px,2vw,21px) 'Inter',sans-serif;animation:sold-rise .55s .24s both}
+.sold-confetti{margin-top:24px;font-size:clamp(30px,6vw,58px);letter-spacing:16px;animation:sold-rise .6s .3s both}
+@keyframes sold-backdrop{from{opacity:0}to{opacity:1}}
+@keyframes sold-pop{0%{opacity:0;transform:scale(.25) rotate(-9deg)}65%{opacity:1;transform:scale(1.12) rotate(2deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes sold-rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.sold-celebration,.sold-burst,.sold-player,.sold-details,.sold-confetti{animation:none!important}}
