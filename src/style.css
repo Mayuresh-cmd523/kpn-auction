@@ -1036,3 +1036,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .projector-footer{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){.app,.hero,.hero h1,.hero p,.stats article,.cards>article,.panel,.form,.table,.projector{animation:none!important;transition:none!important}}
+
+/* Live auction player notes */
+.player-notes,.projector-notes{margin-top:14px;padding:12px 14px;border-left:3px solid var(--kpn-gold);border-radius:8px;background:#f2eee4;color:#24364d}
+.player-notes b,.projector-notes b{display:block;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#8b6d3c}
+.player-notes p,.projector-notes p{margin:6px 0 0;white-space:pre-wrap;line-height:1.5}
+.projector-notes{background:#ffffff12;border:1px solid #d5b77d66;border-left:3px solid #d5b77d;color:#f1eee7;max-width:720px}
+.projector-notes b{color:#e0c38e}
+.projector-notes p{font-size:15px}
