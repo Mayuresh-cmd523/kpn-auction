@@ -543,17 +543,17 @@ const GASDB=(function(){
     if(p[0]==='matches'&&p[1])return{table:'scorer_matches',id:p[1]};
     throw new Error('Unknown scorer document path: '+path);
   };
-  const makeDoc=(id,row)=>({id,exists:!!row,data:()=>row?clone(row.data):undefined,metadata:{fromCache:false,hasPendingWrites:false}});
-  const makeColl=rows=>({docs:(rows||[]).map(r=>({id:r.id,exists:true,data:()=>clone(r.data),metadata:{fromCache:false}})),size:(rows||[]).length,empty:!(rows||[]).length,metadata:{fromCache:false}});
+  const makeDoc=(id,row)=>({id,exists:!!row,data:()=>row?clone(row.data):undefined,metadata:{fromCache:false,hasPendingWrites:false,updatedAt:row&&row.updated_at||null}});
+  const makeColl=rows=>({docs:(rows||[]).map(r=>({id:r.id,exists:true,data:()=>clone(r.data),metadata:{fromCache:false,updatedAt:r.updated_at||null}})),size:(rows||[]).length,empty:!(rows||[]).length,metadata:{fromCache:false}});
   async function readDoc(path){
-    const x=tableFor(path),{data,error}=await client.from(x.table).select('id,data').eq('id',x.id).maybeSingle();
+    const x=tableFor(path),{data,error}=await client.from(x.table).select('id,data,updated_at').eq('id',x.id).maybeSingle();
     if(error)throw error;
     return makeDoc(x.id,data);
   }
   async function readColl(name){
     const table=name==='teams'?'scorer_teams':name==='matches'?'scorer_matches':null;
     if(!table)throw new Error('Unknown scorer collection: '+name);
-    const {data,error}=await client.from(table).select('id,data').order('id');
+    const {data,error}=await client.from(table).select('id,data,updated_at').order('id');
     if(error)throw error;
     return makeColl(data||[]);
   }
@@ -587,11 +587,11 @@ const GASDB=(function(){
           }else{
             const snap=await readColl(collectionName);
             if(dead)return;
-            rows=new Map(snap.docs.map(d=>[d.id,{id:d.id,data:d.data()}]));
+            rows=new Map(snap.docs.map(d=>[d.id,{id:d.id,data:d.data(),updated_at:d.metadata.updatedAt}]));
             const queued=pending;pending=[];
             for(const p of queued)if(!applyEvent(p)){
               const id=(p.new&&p.new.id)||(p.old&&p.old.id);
-              if(id){try{const d=await readDoc(collectionName+'/'+id);if(d.exists)rows.set(id,{id:id,data:d.data()});else rows.delete(id);}catch(e){if(err)err(e);}}
+              if(id){try{const d=await readDoc(collectionName+'/'+id);if(d.exists)rows.set(id,{id:id,data:d.data(),updated_at:d.metadata.updatedAt});else rows.delete(id);}catch(e){if(err)err(e);}}
             }
             publish();
           }
@@ -615,7 +615,7 @@ const GASDB=(function(){
       if(!id){refresh();return;}
       readDoc(collectionName+'/'+id).then(d=>{
         if(dead||!rows)return;
-        if(d.exists)rows.set(id,{id:id,data:d.data()});else rows.delete(id);
+        if(d.exists)rows.set(id,{id:id,data:d.data(),updated_at:d.metadata.updatedAt});else rows.delete(id);
         schedulePublish();
       }).catch(e=>{if(!dead&&err)err(e);});
     };
@@ -781,11 +781,6 @@ function lockName(m){
   if(m.lock.id===me())return 'you';
   return (m.lock.name||'another host')+(m.lock.name&&m.lock.name===hostName()?' (another device)':'');
 }
-async function resolveNames(ids){
-  if(!S.user)return;
-  try{const ps=await S.user.profiles(ids);let ch=false;ids.forEach(id=>{const n=(ps&&ps[id]&&ps[id].name)||'';if(n&&S.names[id]!==n){S.names[id]=n;ch=true;}});if(ch)sched();}catch(e){}
-}
-
 /* ---------- writes ---------- */
 function persist(path,fields,key){
   const q=Q[key]||(Q[key]={busy:false,next:null,pend:false,retryCount:0,retryTimer:0});
@@ -865,8 +860,8 @@ function subscribe(){
     s.docs.forEach(d=>{
       const id=d.id,raw=d.data();
       if(Q[id]&&Q[id].pend&&S.matches[id]){o[id]=S.matches[id];}
-      else if(S.raw[id]===raw&&S.matches[id]){o[id]=S.matches[id];}
-      else{o[id]=Object.assign({id:id},clone(raw));S.raw[id]=raw;}
+      else if(S.raw[id]===d.metadata.updatedAt&&S.matches[id]){o[id]=S.matches[id];}
+      else{o[id]=Object.assign({id:id},clone(raw));S.raw[id]=d.metadata.updatedAt;}
     });
     S.matches=o;S.loaded.matches=true;sched();
   },fail);
