@@ -119,14 +119,6 @@ tr:last-child td{border-bottom:0}
 .rb.f4{background:var(--soft);color:var(--acc)}
 .rb.f6{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 .rb:disabled{opacity:.4;cursor:not-allowed}
-.run-celebrate{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:runFlash .85s ease-out both}
-.run-celebrate .run-burst{font:800 clamp(42px,12vw,76px)/1 var(--fd);letter-spacing:.04em;color:#fff;text-shadow:0 3px 0 #8e2018,0 8px 24px rgba(0,0,0,.45);background:linear-gradient(145deg,#e43d2e,#a91515);border:4px solid #ffe18a;border-radius:22px;padding:20px 30px;box-shadow:0 12px 40px rgba(0,0,0,.28);animation:runPop .85s cubic-bezier(.16,.8,.25,1) both}
-.run-celebrate.boundary .run-burst{background:linear-gradient(145deg,#27884a,#10552c);border-color:#f3d66b}
-.run-celebrate.six .run-burst{background:linear-gradient(145deg,#e1a928,#a85c08);color:#fff}
-@keyframes runFlash{0%{background:rgba(255,255,255,0)}18%{background:rgba(255,255,255,.18)}100%{background:rgba(255,255,255,0)}}
-@keyframes runPop{0%{opacity:0;transform:translateY(35px) scale(.45) rotate(-8deg)}22%{opacity:1;transform:translateY(0) scale(1.12) rotate(2deg)}38%{transform:scale(1)}78%{opacity:1;transform:translateY(-8px) scale(1)}100%{opacity:0;transform:translateY(-38px) scale(.88)}}
-@media(prefers-reduced-motion:reduce){.run-celebrate,.run-celebrate .run-burst{animation:none!important}.run-celebrate{display:none!important}}
-
 .md{font:600 13px var(--fb);min-height:42px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:4px}
 .md[aria-pressed="true"]{background:var(--warn);color:#fff;border-color:var(--warn)}
 .md.w[aria-pressed="true"]{background:var(--live);border-color:var(--live)}
@@ -1194,39 +1186,6 @@ function appendEv(m,evs){
   mutate(m.id,['inn'],n=>{n.inn[n.inn.length-1].ev.push(...evs);});
   S.mods={};
 }
-function celebrateScoredRuns(ev){
-  let runs=0;
-  if(ev.x==='wd')runs=ev.xr||0;
-  else if(ev.x==='nb')runs=1+(ev.r||0)+(ev.e||0);
-  else if(ev.x==='hft')runs=1+(ev.xr||0);
-  else if(ev.x==='b'||ev.x==='lb')runs=ev.xr||0;
-  else runs=ev.r||0;
-  if(ev.h)runs+=0.5;
-  if(!(runs>0))return;
-  const label=runs===4?'FOUR!':runs===6?'SIX!':'+'+fx(runs)+' RUN'+(runs===1?'':'S');
-  const el=document.createElement('div');
-  el.className='run-celebrate'+(runs===4?' boundary':runs===6?' six':'');
-  el.setAttribute('aria-hidden','true');
-  const burst=document.createElement('div');burst.className='run-burst';burst.textContent=label;el.appendChild(burst);
-  document.body.appendChild(el);
-  window.setTimeout(()=>el.remove(),950);
-  try{
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC)return;
-    const ctx=window.__kpnRunAudio||(window.__kpnRunAudio=new AC());
-    if(ctx.state==='suspended')ctx.resume();
-    const now=ctx.currentTime,notes=runs>=6?[660,880,1175]:runs>=4?[587,784]:[523,659];
-    notes.forEach((freq,i)=>{
-      const osc=ctx.createOscillator(),gain=ctx.createGain();
-      osc.type='sine';osc.frequency.setValueAtTime(freq,now+i*.095);
-      gain.gain.setValueAtTime(.0001,now+i*.095);
-      gain.gain.exponentialRampToValueAtTime(.13,now+i*.095+.012);
-      gain.gain.exponentialRampToValueAtTime(.0001,now+i*.095+.16);
-      osc.connect(gain);gain.connect(ctx.destination);
-      osc.start(now+i*.095);osc.stop(now+i*.095+.17);
-    });
-  }catch(e){}
-}
 function onRun(v){
   const m=cur();if(!m||!iScore(m))return;
   const c=curInn(m);if(!c||c.need||c.done)return;
@@ -1239,7 +1198,6 @@ function onRun(v){
   if(mo.h)ev.h=1;
   if(mo.w)return wicketModal(m,c,ev);
   appendEv(m,[ev]);
-  celebrateScoredRuns(ev);
 }
 function wicketModal(m,c,ev){
   const R=m.rl||{};
