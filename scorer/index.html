@@ -1415,7 +1415,7 @@ function viewSetup(){
   <div class="row sp"><h2>Teams</h2><button class="btn p s" data-a="team-edit" data-id="">Add team</button></div>
   ${teams.map(t=>{const is=teamIssues(t);return `<div class="card col"><div class="row sp"><span><i class="dot" style="background:${esc(t.color||'#14694a')}"></i><b>${esc(t.name)}</b> <span class="sub">${(t.players||[]).length} players, ${(t.players||[]).filter(p=>p.g==='F').length} female</span></span><span class="row"><button class="btn s" data-a="team-edit" data-id="${esc(t.id)}">Edit</button><button class="btn s d" data-a="team-del" data-id="${esc(t.id)}">Delete</button></span></div>${is.length?`<div class="note" style="color:var(--bad)">${esc(t.name+' '+is.join('; '))}.</div>`:''}</div>`;}).join('')||'<p class="note">No teams yet.</p>'}
   <div class="row sp"><h2>Fixtures</h2><span class="row"><button class="btn s" data-a="rr">Generate round robin</button><button class="btn p s" data-a="match-edit" data-id="">Add match</button></span></div>
-  ${ms.map(m=>`<div class="card row sp"><span><b>Match ${esc(m.no)}</b> · ${esc(ts(m.ta))} v ${esc(ts(m.tb))} <span class="sub">${esc(m.stage||'Group')} · ${esc(m.status)}</span></span><span class="row"><a class="btn s" style="text-decoration:none" href="#match-${esc(m.id)}">Open</a><button class="btn s" data-a="match-edit" data-id="${esc(m.id)}">Edit</button>${m.status==='upcoming'?`<button class="btn s d" data-a="match-del" data-id="${esc(m.id)}">Delete</button>`:''}</span></div>`).join('')||'<p class="note">No fixtures yet.</p>'}
+  ${ms.map(m=>`<div class="card row sp"><span><b>Match ${esc(m.no)}</b> · ${esc(ts(m.ta))} v ${esc(ts(m.tb))} <span class="sub">${esc(m.stage||'Group')} · ${esc(m.status)}</span></span><span class="row"><a class="btn s" style="text-decoration:none" href="#match-${esc(m.id)}">Open</a><button class="btn s" data-a="match-edit" data-id="${esc(m.id)}">Edit</button><button class="btn s d" data-a="match-del" data-id="${esc(m.id)}">Delete</button>}</span></div>`).join('')||'<p class="note">No fixtures yet.</p>'}
   ${lmw.length?`<div class="card note" style="color:var(--bad)">${lmw.map(esc).join('<br>')}</div>`:''}
   ${operatorManagementCard()}
   ${hostLoginCard()}
@@ -1706,7 +1706,7 @@ const A={
   'team-del':(d)=>confirmModal('Delete this team? Existing matches that use it will show "Team".','team-del-ok',d.id,'Delete'),
   'team-del-ok':async(d)=>{closeModal();await delDoc('teams/'+d.id);},
   'match-edit':(d)=>matchModal(d.id),'match-ok':(d)=>matchOk(d.id),
-  'match-del':(d)=>confirmModal('Delete this fixture?','match-del-ok',d.id,'Delete'),
+  'match-del':(d)=>confirmModal('Permanently delete this match, including its scores and result? This cannot be undone.','match-del-ok',d.id,'Delete match'),
   'match-del-ok':async(d)=>{closeModal();await delDoc('matches/'+d.id);},
   rr:()=>confirmModal('Create one group match for every pair of teams that does not have one yet?','rr-ok','','Create fixtures'),
   'rr-ok':roundRobin,
