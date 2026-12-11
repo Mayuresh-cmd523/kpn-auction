@@ -634,13 +634,9 @@ const GASDB=(function(){
         get:()=>readDoc(path),
         set:async d=>{const {error}=await client.from(x.table).upsert({id:x.id,data:clone(d),updated_by:(await client.auth.getUser()).data.user?.id||null},{onConflict:'id'});if(error)throw error;},
         update:async patch=>{
-          if(x.table==='scorer_matches'){
-            const user=(await client.auth.getUser()).data.user;
-            if(!user)throw Object.assign(new Error('Login required'),{code:'auth'});
-            const claim=await client.rpc('scorer_claim_match',{p_match_id:x.id,p_device_id:localStorage.getItem('ckDev')||'device',p_owner_name:window.KPN_SCORER_OWNER||'Scorer'});
-            if(claim.error)throw claim.error;
-            if(!claim.data||!claim.data.ok)throw Object.assign(new Error('Scoring is locked by '+(claim.data?.name||'another scorer')),{code:'locked'});
-          }
+          // scorer_patch_document is SECURITY INVOKER: operator authorization and the
+          // active match lock are enforced by PostgreSQL RLS in the same write.
+          // Do not make a separate auth.getUser() and lock-claim round trip per ball.
           const {error}=await client.rpc('scorer_patch_document',{p_collection:x.table,p_id:x.id,p_patch:patch});
           if(error)throw error;
         },
@@ -820,8 +816,10 @@ async function flush(path,key){
   }else if(!q.next){q.retryCount=0;}
 }
 function writeFail(err){
-  if(err&&(err.code==='auth'||err.code==='42501')){toast('Your operator session is not authorised. Please log in again.');logout();}
+  if(err&&err.code==='auth'){toast('Your operator session has expired. Please log in again.');logout();}
+  else if(err&&err.code==='42501'&&/operator_required/i.test(err.message||'')){toast('Your account is not authorised to score. Please log in again.');logout();}
   else if(err&&err.code==='locked')toast(err.message||'This match is locked by another scorer.');
+  else if(err&&err.code==='42501')toast('The scoring lock or permission changed. Reopen the match and check who holds the scoring lock.');
   else toast('Could not save to the cloud. Check your connection and try again.');
 }
 function mutate(id,keys,fn){
