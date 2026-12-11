@@ -557,8 +557,26 @@ const GASDB=(function(){
     if(error)throw error;
     return makeColl(data||[]);
   }
+  const realtimeTables=['scorer_config','scorer_teams','scorer_matches'];
+  const realtimeListeners={scorer_config:new Set(),scorer_teams:new Set(),scorer_matches:new Set()};
+  const realtimeStatusListeners=new Set();
+  let realtimeChannel=null,realtimeStatus='CLOSED';
+  function ensureRealtimeChannel(){
+    if(realtimeChannel)return;
+    const ch=client.channel('kpn-scorer-live-'+Math.random().toString(36).slice(2));
+    realtimeTables.forEach(tableName=>{
+      ch.on('postgres_changes',{event:'*',schema:'public',table:tableName},payload=>{
+        Array.from(realtimeListeners[tableName]).forEach(fn=>fn(payload));
+      });
+    });
+    realtimeChannel=ch;
+    ch.subscribe((status,e)=>{
+      realtimeStatus=status;
+      Array.from(realtimeStatusListeners).forEach(fn=>fn(status,e));
+    });
+  }
   function subscribe(table,filter,next,err){
-    let dead=false,channel=null,rows=null,refreshing=null,pending=[],publishTimer=0;
+    let dead=false,rows=null,refreshing=null,pending=[],publishTimer=0,lastStatus=null;
     const isCollection=!filter;
     const collectionName=table==='scorer_teams'?'teams':'matches';
     const publish=()=>{if(!dead&&rows)next(makeColl(Array.from(rows.values())));};
@@ -619,15 +637,30 @@ const GASDB=(function(){
         schedulePublish();
       }).catch(e=>{if(!dead&&err)err(e);});
     };
-    channel=client.channel('kpn-scorer-'+table+'-'+Math.random().toString(36).slice(2));
-    channel.on('postgres_changes',{event:'*',schema:'public',table},onChange).subscribe((status,e)=>{
-      if(status==='SUBSCRIBED')refresh();
-      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
-        const re=new Error(status);re.realtime=true;if(e)re.cause=e;
-        if(err)err(re);
+    const onStatus=(status,e)=>{
+      if(dead)return;
+      if(status==='SUBSCRIBED'){
+        if(lastStatus!=='SUBSCRIBED')refresh();
+        lastStatus='SUBSCRIBED';
+      }else{
+        lastStatus=status;
+        if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+          const re=new Error(status);re.realtime=true;if(e)re.cause=e;
+          if(err)err(re);
+        }
       }
-    });
-    return()=>{dead=true;if(publishTimer)clearTimeout(publishTimer);if(channel)client.removeChannel(channel);};
+    };
+    realtimeListeners[table].add(onChange);
+    realtimeStatusListeners.add(onStatus);
+    ensureRealtimeChannel();
+    if(realtimeStatus==='SUBSCRIBED'&&lastStatus!=='SUBSCRIBED')onStatus('SUBSCRIBED');
+    return()=>{
+      dead=true;if(publishTimer)clearTimeout(publishTimer);
+      realtimeListeners[table].delete(onChange);realtimeStatusListeners.delete(onStatus);
+      if(!realtimeTables.some(t=>realtimeListeners[t].size)&&realtimeChannel){
+        const ch=realtimeChannel;realtimeChannel=null;realtimeStatus='CLOSED';client.removeChannel(ch);
+      }
+    };
   }
   const db={
     doc(path){
