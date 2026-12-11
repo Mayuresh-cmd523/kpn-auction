@@ -558,14 +558,73 @@ const GASDB=(function(){
     return makeColl(data||[]);
   }
   function subscribe(table,filter,next,err){
-    let dead=false,channel=null;
-    const refresh=async()=>{try{const snap=filter?await readDoc(filter):await readColl(table==='scorer_teams'?'teams':'matches');if(!dead)next(snap);}catch(e){if(!dead&&err)err(e);}};
-    refresh();
+    let dead=false,channel=null,rows=null,refreshing=null,pending=[],publishTimer=0;
+    const isCollection=!filter;
+    const collectionName=table==='scorer_teams'?'teams':'matches';
+    const publish=()=>{if(!dead&&rows)next(makeColl(Array.from(rows.values())));};
+    const applyEvent=p=>{
+      if(!p||!p.eventType)return false;
+      const id=(p.new&&p.new.id)||(p.old&&p.old.id);
+      if(!id)return false;
+      if(p.eventType==='DELETE'){rows.delete(id);return true;}
+      if(p.new&&Object.prototype.hasOwnProperty.call(p.new,'data')){rows.set(id,p.new);return true;}
+      return false;
+    };
+    const schedulePublish=()=>{
+      if(publishTimer||dead)return;
+      publishTimer=setTimeout(()=>{publishTimer=0;publish();},60);
+    };
+    const refresh=()=>{
+      if(dead)return Promise.resolve();
+      if(refreshing)return refreshing;
+      const previousRows=rows;
+      if(isCollection)rows=null;
+      refreshing=(async()=>{
+        try{
+          if(!isCollection){
+            const snap=await readDoc(filter);
+            if(!dead)next(snap);
+          }else{
+            const snap=await readColl(collectionName);
+            if(dead)return;
+            rows=new Map(snap.docs.map(d=>[d.id,{id:d.id,data:d.data()}]));
+            const queued=pending;pending=[];
+            for(const p of queued)if(!applyEvent(p)){
+              const id=(p.new&&p.new.id)||(p.old&&p.old.id);
+              if(id){try{const d=await readDoc(collectionName+'/'+id);if(d.exists)rows.set(id,{id:id,data:d.data()});else rows.delete(id);}catch(e){if(err)err(e);}}
+            }
+            publish();
+          }
+        }catch(e){
+          if(isCollection&&previousRows){rows=previousRows;const queued=pending;pending=[];for(const p of queued)applyEvent(p);publish();}
+          if(!dead&&err)err(e);
+        }finally{refreshing=null;}
+      })();
+      return refreshing;
+    };
+    const onChange=p=>{
+      if(dead)return;
+      if(!isCollection){
+        if(p&&p.eventType==='DELETE'){next(makeDoc(tableFor(filter).id,null));return;}
+        if(p&&p.new&&Object.prototype.hasOwnProperty.call(p.new,'data')){next(makeDoc(tableFor(filter).id,p.new));return;}
+        refresh();return;
+      }
+      if(!rows){pending.push(p);return;}
+      if(applyEvent(p)){schedulePublish();return;}
+      const id=(p&&p.new&&p.new.id)||(p&&p.old&&p.old.id);
+      if(!id){refresh();return;}
+      readDoc(collectionName+'/'+id).then(d=>{
+        if(dead||!rows)return;
+        if(d.exists)rows.set(id,{id:id,data:d.data()});else rows.delete(id);
+        schedulePublish();
+      }).catch(e=>{if(!dead&&err)err(e);});
+    };
     channel=client.channel('kpn-scorer-'+table+'-'+Math.random().toString(36).slice(2));
-    channel.on('postgres_changes',{event:'*',schema:'public',table},refresh).subscribe((status,e)=>{
-      if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){if(err)err(e||new Error(status));}
+    channel.on('postgres_changes',{event:'*',schema:'public',table},onChange).subscribe((status,e)=>{
+      if(status==='SUBSCRIBED')refresh();
+      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){if(err)err(e||new Error(status));}
     });
-    return()=>{dead=true;if(channel)client.removeChannel(channel);};
+    return()=>{dead=true;if(publishTimer)clearTimeout(publishTimer);if(channel)client.removeChannel(channel);};
   }
   const db={
     doc(path){
@@ -733,18 +792,32 @@ async function resolveNames(ids){
 
 /* ---------- writes ---------- */
 function persist(path,fields,key){
-  const q=Q[key]||(Q[key]={busy:false,next:null,pend:false});
+  const q=Q[key]||(Q[key]={busy:false,next:null,pend:false,retryCount:0,retryTimer:0});
   q.next=Object.assign(q.next||{},fields);q.pend=true;
+  if(q.retryTimer){clearTimeout(q.retryTimer);q.retryTimer=0;}
   if(!q.busy)flush(path,key);
 }
 async function flush(path,key){
-  const q=Q[key];q.busy=true;
+  const q=Q[key];if(!q||q.busy)return;
+  q.busy=true;
   while(q.next){
     const f=q.next;q.next=null;
     try{await S.db.doc(path).update(f);}
-    catch(err){q.next=null;writeFail(err);}
+    catch(err){
+      if(err&&(err.code==='auth'||err.code==='42501'||err.code==='locked')){
+        q.next=null;q.pend=false;q.retryCount=0;writeFail(err);break;
+      }
+      q.next=Object.assign({},f,q.next||{});
+      q.pend=true;writeFail(err);break;
+    }
   }
-  q.busy=false;q.pend=false;
+  q.busy=false;
+  q.pend=!!q.next;
+  if(q.next&&!q.retryTimer){
+    q.retryCount=(q.retryCount||0)+1;
+    const wait=Math.min(30000,1000*Math.pow(2,Math.min(q.retryCount,5)));
+    q.retryTimer=setTimeout(()=>{q.retryTimer=0;if(!q.busy)flush(path,key);},wait);
+  }else if(!q.next){q.retryCount=0;}
 }
 function writeFail(err){
   if(err&&(err.code==='auth'||err.code==='42501')){toast('Your operator session is not authorised. Please log in again.');logout();}
