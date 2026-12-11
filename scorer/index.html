@@ -1583,7 +1583,7 @@ async function operatorManageModal(){
   let users=[];
   try{users=await GASDB.run('operatorList');}
   catch(e){return toast('Could not load operator accounts. Please try again.');}
-  const list=users.length?users.map(u=>`<div class="row sp"><span><b>${esc(u.display_name||'Operator')}</b><div class="sub">${esc(u.id)}</div></span><span class="pill host">Operator</span></div>`).join(''):'<p class="note">No operator accounts found.</p>';
+  const list=users.length?users.map(u=>`<div class="row sp"><b>${esc(u.display_name||'Operator')}</b><span class="pill host">Operator</span></div>`).join(''):'<p class="note">No operator accounts found.</p>';
   modal('Operator accounts',`<div class="col"><p class="note">Each operator signs in with their own email and password. Use a unique email address for each new login. If email confirmation is enabled in Supabase, the new operator must confirm their email before signing in.</p><h3>Current operators</h3><div class="col">${list}</div><h3>Add operator login</h3><label class="f">Operator name<input id="op-name" autocomplete="name" placeholder="Name shown while scoring"></label><label class="f">Email address<input id="op-email" type="email" autocomplete="off" placeholder="operator@example.com"></label><label class="f">Temporary password<input id="op-password" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><p class="note">Share the password securely with the operator. They can use this account to score a different match from another device.</p></div>`,`<button class="btn" data-a="close">Close</button><button class="btn p" data-a="operator-add">Create operator</button>`);
 }
 async function operatorAdd(){
