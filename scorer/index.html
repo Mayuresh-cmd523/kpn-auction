@@ -167,8 +167,7 @@ h2::after{content:"";display:block;width:64px;height:3px;margin-top:6px;border-r
 .mc{border-left:5px solid var(--acc)}
 .mc.lv{border-left-color:var(--live)}
 .pill{background:var(--soft);color:var(--acc)}
-.pill.live{background:var(--live);color:#fff;animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(192,40,29,.18)}}
+.pill.live{background:var(--live);color:#fff}
 .sb{position:relative;overflow:hidden;color:#fff8e6;border-radius:16px;border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 18px rgba(10,40,20,.28);
  background:
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 220'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.10' stroke-width='2'%3E%3Cellipse cx='330' cy='110' rx='170' ry='104'/%3E%3Cellipse cx='330' cy='110' rx='86' ry='52' stroke-dasharray='5 6'/%3E%3Crect x='312' y='70' width='36' height='80' rx='3'/%3E%3C/g%3E%3C/svg%3E") right center/auto 118% no-repeat,
@@ -955,7 +954,7 @@ function viewHtml(){
 /* ---------- match cards and scoreboard ---------- */
 function teamLogo(id,size){
   const t=S.teams[id];
-  return t&&t.image?`<img src="${esc(t.image)}" alt="" loading="lazy" style="width:${size||30}px;height:${size||30}px;object-fit:cover;border-radius:50%;border:1px solid var(--line);flex:none">`:`<i class="dot" style="width:${size||12}px;height:${size||12}px;background:${esc(tcol(id))}"></i>`;
+  return t&&t.image?`<img src="${esc(t.image)}" alt="" width="${size||30}" height="${size||30}" loading="lazy" decoding="async" fetchpriority="low" style="width:${size||30}px;height:${size||30}px;object-fit:cover;border-radius:50%;border:1px solid var(--line);flex:none">`:`<i class="dot" style="width:${size||12}px;height:${size||12}px;background:${esc(tcol(id))}"></i>`;
 }
 function teamRow(m,Sx,t,big){
   const idx=(m.inn||[]).findIndex(x=>x.bat===t&&!x.so);
