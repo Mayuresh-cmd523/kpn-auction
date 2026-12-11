@@ -844,6 +844,10 @@ function viewHtml(){
 }
 
 /* ---------- match cards and scoreboard ---------- */
+function teamLogo(id,size){
+  const t=S.teams[id];
+  return t&&t.image?`<img src="${esc(t.image)}" alt="" loading="lazy" style="width:${size||30}px;height:${size||30}px;object-fit:cover;border-radius:50%;border:1px solid var(--line);flex:none">`:`<i class="dot" style="width:${size||12}px;height:${size||12}px;background:${esc(tcol(id))}"></i>`;
+}
 function teamRow(m,Sx,t,big){
   const idx=(m.inn||[]).findIndex(x=>x.bat===t&&!x.so);
   const sox=(m.inn||[]).findIndex(x=>x.bat===t&&x.so);
@@ -852,7 +856,7 @@ function teamRow(m,Sx,t,big){
   else if(m.status==='upcoming')sc='';
   if(sox>=0)sc+=`<small>SO ${fx(Sx[sox].runs)}/${Sx[sox].wkts}</small>`;
   const batting=m.status==='live'&&Sx.length&&m.inn[Sx.length-1].bat===t&&!curInn(m).done;
-  return `<div class="tr${m.status==='live'&&!batting&&Sx.length?' dim':''}"><span class="n"><i class="dot" style="background:${esc(tcol(t))}"></i>${esc(big?tn(t):tn(t))}${batting?' *':''}</span><span class="sc">${sc}</span></div>`;
+  return `<div class="tr${m.status==='live'&&!batting&&Sx.length?' dim':''}"><span class="n" style="display:flex;align-items:center;gap:8px">${teamLogo(t,28)}${esc(big?tn(t):tn(t))}${batting?' *':''}</span><span class="sc">${sc}</span></div>`;
 }
 function statusLine(m){
   if(m.status==='completed'||m.status==='abandoned')return (m.res&&m.res.txt)||'Completed';
@@ -1031,7 +1035,7 @@ function viewStats(){
 function viewTeams(){
   const ts=Object.values(S.teams).sort((a,b)=>a.name.localeCompare(b.name));
   if(!ts.length)return '<p class="empty">Teams will be listed here once they are added.</p>';
-  return '<h2>Teams</h2>'+ts.map(t=>`<details class="card"><summary><i class="dot" style="background:${esc(t.color||'#14694a')}"></i>${esc(t.name)} <span class="sub">${(t.players||[]).length} players</span></summary><div class="col" style="margin-top:10px">${(t.players||[]).map(p=>`<div>${esc(p.name)}${p.c?' (c)':''}${p.wk?' †':''}${p.g==='F'?' (F)':''}</div>`).join('')||'<span class="note">No players added.</span>'}</div></details>`).join('');
+  return '<h2>Teams</h2>'+ts.map(t=>`<details class="card"><summary><span style="display:inline-flex;align-items:center;gap:9px">${teamLogo(t.id,34)}${esc(t.name)}</span> <span class="sub">${(t.players||[]).length} players</span></summary><div class="col" style="margin-top:10px">${(t.players||[]).map(p=>`<div>${esc(p.name)}${p.c?' (c)':''}${p.wk?' †':''}${p.g==='F'?' (F)':''}</div>`).join('')||'<span class="note">No players added.</span>'}</div></details>`).join('');
 }
 
 /* ---------- match page ---------- */
@@ -1040,7 +1044,7 @@ function viewMatch(id){
   if(!m)return '<a class="back" href="#matches">All matches</a><p class="empty">This match was not found.</p>';
   const Sx=derived(m);
   let h='<a class="back" href="#matches">All matches</a>'+scoreboard(m);
-  if(host())h+=hostPanel(m,Sx);
+  if(host())h+=hostPanel(m,Sx)+`<div class="card row sp"><span class="note">Match management</span><button class="btn s d" data-a="match-del" data-id="${esc(m.id)}">Delete match</button></div>`;
   const tb=[['card','Scorecard'],['stats','Stats'],['overs','Overs'],['info','Info']];
   h+=`<div class="subtabs">${tb.map(t=>`<button class="btn" data-a="mtab" data-k="${t[0]}" aria-pressed="${S.mtab===t[0]}">${t[1]}</button>`).join('')}</div>`;
   h+=S.mtab==='card'?scorecardHtml(m,Sx):S.mtab==='stats'?matchStatsHtml(m,Sx):S.mtab==='overs'?oversHtml(m,Sx):infoHtml(m);
@@ -1437,7 +1441,9 @@ function teamModal(id){
   const t=id?S.teams[id]:null;
   const col=t&&t.color||COLORS[Object.keys(S.teams).length%COLORS.length];
   const pl=(t&&t.players)||[];
+  const preview=t&&t.image?`<img src="${esc(t.image)}" alt="Team image" style="width:76px;height:76px;object-fit:cover;border-radius:12px;border:1px solid var(--line)">`:'';
   modal(t?'Edit team':'Add team',`<label class="f">Team name<input id="tm-n" value="${esc(t?t.name:'')}"></label><div class="grid2"><label class="f">Short name<input id="tm-s" maxlength="4" value="${esc(t?t.short||'':'')}" placeholder="e.g. NSK"></label><label class="f">Team colour<input id="tm-c" type="color" value="${esc(col)}"></label></div>
+    <div class="col"><b>Team image / logo</b><div class="row">${preview}<label class="f" style="flex:1">Upload image<input id="tm-image" type="file" accept="image/jpeg,image/png,image/webp"></label></div><span class="note">JPG, PNG or WebP · Maximum 5 MB. The image appears beside the team name on scoreboards and the Teams page.</span></div>
     <div class="col"><b>Players</b><span class="note">Choose Male or Female for every player. C = captain, WK = wicketkeeper.</span><div id="tm-rows" class="col">${pl.map(playerRow).join('')||playerRow()}</div>
     <div class="row"><button class="btn s" data-a="tm-add">+ Add player</button></div>
     <details><summary>Paste many names at once</summary><div class="col" style="margin-top:8px"><textarea id="tm-bulk" placeholder="One name per line. Add (F) after a name for a female player."></textarea><button class="btn s" data-a="tm-bulk">Add these players</button></div></details></div>`,
@@ -1464,10 +1470,24 @@ function parseRoster(txt,old){
 function rosterText(pl){return pl.map(p=>{const t=[p.c?'C':'',p.wk?'WK':'',p.g==='F'?'F':''].filter(Boolean);return p.name+(t.length?' ('+t.join(', ')+')':'');}).join('\n');}
 async function teamOk(id){
   const name=$('#tm-n').value.trim();if(!name)return toast('Enter a team name');
-  const old=id?S.teams[id]:null;
+  const old=id?S.teams[id]:null,teamId=id||'t'+uid(),file=$('#tm-image')&&$('#tm-image').files[0];
   const d={name:name,short:$('#tm-s').value.trim().toUpperCase(),color:$('#tm-c').value,players:readRoster()};
-  closeModal();
-  if(await setDoc('teams/'+(id||'t'+uid()),d))toast('Team saved');
+  if(old&&old.image){d.image=old.image;d.imagePath=old.imagePath||'';}
+  if(file){
+    if(!/^image\/(jpeg|png|webp)$/.test(file.type))return toast('Choose a JPG, PNG or WebP image.');
+    if(file.size>5*1024*1024)return toast('Team image must be 5 MB or smaller.');
+    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+    const path='teams/'+teamId+'/'+uid()+'.'+ext;
+    const {error}=await S.user.storage.from('player-photos').upload(path,file,{upsert:true,contentType:file.type});
+    if(error)return toast('Image upload failed: '+(error.message||'Please try again.'));
+    const {data}=S.user.storage.from('player-photos').getPublicUrl(path);
+    d.image=data.publicUrl;d.imagePath=path;
+  }
+  if(await setDoc('teams/'+teamId,d)){
+    closeModal();
+    if(file&&old&&old.imagePath&&old.imagePath!==d.imagePath)await S.user.storage.from('player-photos').remove([old.imagePath]);
+    toast('Team saved');
+  }
 }
 function matchModal(id){
   const m=id?S.matches[id]:null,ts_=Object.values(S.teams);
@@ -1707,7 +1727,7 @@ const A={
   'team-del-ok':async(d)=>{closeModal();await delDoc('teams/'+d.id);},
   'match-edit':(d)=>matchModal(d.id),'match-ok':(d)=>matchOk(d.id),
   'match-del':(d)=>confirmModal('Permanently delete this match, including its scores and result? This cannot be undone.','match-del-ok',d.id,'Delete match'),
-  'match-del-ok':async(d)=>{closeModal();await delDoc('matches/'+d.id);},
+  'match-del-ok':async(d)=>{closeModal();if(await delDoc('matches/'+d.id)){location.hash='#matches';toast('Match deleted');}},
   rr:()=>confirmModal('Create one group match for every pair of teams that does not have one yet?','rr-ok','','Create fixtures'),
   'rr-ok':roundRobin,
   sample:()=>confirmModal('Add four sample teams and a sample name for the tournament? You can delete them later.','sample-ok','','Add sample'),
