@@ -1048,10 +1048,30 @@ function viewMatch(id){
   const Sx=derived(m);
   let h='<a class="back" href="#matches">All matches</a>'+scoreboard(m);
   if(host())h+=hostPanel(m,Sx)+`<div class="card row sp"><span class="note">Match management</span><button class="btn s d" data-a="match-del" data-id="${esc(m.id)}">Delete match</button></div>`;
-  const tb=[['card','Scorecard'],['stats','Stats'],['overs','Overs'],['info','Info']];
+  const tb=[['live','Live'],['card','Scorecard'],['stats','Stats'],['overs','Overs'],['info','Info']];
   h+=`<div class="subtabs">${tb.map(t=>`<button class="btn" data-a="mtab" data-k="${t[0]}" aria-pressed="${S.mtab===t[0]}">${t[1]}</button>`).join('')}</div>`;
-  h+=S.mtab==='card'?scorecardHtml(m,Sx):S.mtab==='stats'?matchStatsHtml(m,Sx):S.mtab==='overs'?oversHtml(m,Sx):infoHtml(m);
+  h+=S.mtab==='live'?liveMatchHtml(m,Sx):S.mtab==='card'?scorecardHtml(m,Sx):S.mtab==='stats'?matchStatsHtml(m,Sx):S.mtab==='overs'?oversHtml(m,Sx):infoHtml(m);
   return h;
+}
+function liveMatchHtml(m,Sx){
+  if(!Sx.length)return '<p class="empty">Live match details will appear once the match starts.</p>';
+  const i=Sx.length-1,st=Sx[i],inn=m.inn[i],batters=[st.S,st.N].filter(Boolean);
+  const batterRows=batters.map(id=>{
+    const b=st.bat[id]||{runs:0,balls:0,f4:0,s6:0};
+    return `<div class="tr"><span class="n">${esc(pnm(id))}${st.S===id?' *':''}</span><span class="sc">${fx(b.runs)}<small>(${b.balls} balls)</small></span></div>`;
+  }).join('');
+  const bowlerId=st.bowler||(st.overs.length?st.overs[st.overs.length-1].bowler:null);
+  const bw=bowlerId&&st.bowl[bowlerId];
+  const currentBowler=bw?`<div class="tr"><span class="n">${esc(pnm(bowlerId))}</span><span class="sc">${bw.wkts}/${fx(bw.runs)}<small>${ovs(bw.balls)} ov · Econ ${econ(bw.runs,bw.balls)}</small></span></div>`:'<p class="note">Bowler not selected yet.</p>';
+  const overs=st.overs.slice().reverse().map(o=>`<div class="ov"><div class="h"><b>Over ${o.n}</b><div class="sub">${esc(pnm(o.bowler))}</div></div><div class="balls">${o.tok.map(t=>`<span class="bl ${tokClass(t)}">${esc(t)}</span>`).join('')}</div><b>${fx(o.runs)}${o.wk?' / '+o.wk+' W':''}</b></div>`).join('');
+  return `<div class="card col">
+    <div class="row sp"><h3>Batting · ${esc(tn(inn.bat))}</h3><span class="pill ${m.status==='live'&&!st.done?'live':''}">${st.done?'Innings complete':m.status==='live'?'Live':'Latest innings'}</span></div>
+    <div class="tr"><span class="n">Score</span><span class="sc">${fx(st.runs)}/${st.wkts}<small>${ovs(st.balls)} overs</small></span></div>
+    <div class="stat">${st.crr.toFixed(2)} run rate</div>
+    ${batters.length?batterRows:'<p class="note">No batters currently at the crease.</p>'}
+  </div>
+  <div class="card col"><h3>Bowling</h3>${currentBowler}</div>
+  <div class="card col"><h3>Over-by-over bowling</h3>${overs||'<p class="note">No overs bowled yet.</p>'}</div>`;
 }
 function scorecardHtml(m,Sx){
   if(!Sx.length)return '<p class="empty">The scorecard appears once the match starts.</p>';
