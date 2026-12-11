@@ -1062,12 +1062,14 @@ function scorecardHtml(m,Sx){
     const yet=xi.filter(id=>st.order.indexOf(id)<0).map(pnm);
     const e=st.ex,et=e.wd+e.nb+e.b+e.lb+e.pen;
     const bowl=Object.values(st.bowl).map(w=>`<tr><td class="l">${esc(pnm(w.id))}</td><td>${ovs(w.balls)}</td><td>${w.mdn}</td><td>${fx(w.runs)}</td><td><b>${w.wkts}</b></td><td>${econ(w.runs,w.balls)}</td><td>${fx(w.wd)}</td><td>${w.nb}</td></tr>`).join('');
+    const overDetails=st.overs.map(o=>`<div class="ov"><div class="h"><b>Over ${o.n}</b><div class="sub">${esc(pnm(o.bowler))}</div></div><div class="balls">${o.tok.map(t=>`<span class="bl ${tokClass(t)}">${esc(t)}</span>`).join('')}</div><b>${fx(o.runs)}${o.wk?' / '+o.wk+' W':''}</b></div>`).join('');
     return `<div class="card col"><div class="row sp"><h3>${esc(tn(inn.bat))}${inn.so?' (Super Over)':''}</h3><span class="stat" style="font:700 22px var(--fd)">${fx(st.runs)}/${st.wkts} <span class="sub">(${ovs(st.balls)} ov)</span></span></div>
       <div class="tblw"><table><thead><tr><th class="l">Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>${bat||'<tr><td class="l sub" colspan="6">Yet to start</td></tr>'}</tbody></table></div>
       <div class="note">Extras ${fx(et)} (b ${fx(e.b)}, lb ${fx(e.lb)}, w ${fx(e.wd)}, nb ${fx(e.nb)}${e.pen?', pen '+e.pen:''})${st.rnd?' · Over round-up +'+fx(st.rnd):''}${st.done?' · '+esc(st.doneReason):''}</div>
       ${yet.length?`<div class="note"><b>Did not bat / yet to bat:</b> ${esc(yet.join(', '))}</div>`:''}
       ${st.fow.length?`<div class="note"><b>Fall of wickets:</b> ${st.fow.map(f=>`${f.w}-${fx(f.runs)} (${esc(nm(f.id))}, ${f.ov} ov)`).join(', ')}</div>`:''}
-      <div class="tblw"><table><thead><tr><th class="l">Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th><th>Wd</th><th>Nb</th></tr></thead><tbody>${bowl||'<tr><td class="l sub" colspan="8">Yet to bowl</td></tr>'}</tbody></table></div></div>`;
+      <div class="tblw"><table><thead><tr><th class="l">Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th><th>Wd</th><th>Nb</th></tr></thead><tbody>${bowl||'<tr><td class="l sub" colspan="8">Yet to bowl</td></tr>'}</tbody></table></div>
+      <div class="col"><h3>Over-by-over bowling</h3>${overDetails||'<p class="note">No overs bowled yet.</p>'}</div></div>`;
   }).join('');
 }
 function tokClass(t){return t==='DB'?'z':/W$/.test(t)?'w':/^(Wd|Nb)/.test(t)?'x':t==='6'?'s':t==='4'?'f':t==='0'?'z':'';}
