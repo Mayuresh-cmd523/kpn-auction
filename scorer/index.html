@@ -300,7 +300,10 @@ function computeInnings(evs,cfg){
       if(legal&&st.cur.legal>=6){
         st.cur.done=true;st.cur.maiden=st.cur.bruns===0;
         if(st.cur.maiden)bw.mdn++;
-        if(R.rup&&Math.abs(st.runs-Math.round(st.runs))>1e-9){const up=Math.ceil(st.runs)-st.runs;st.runs+=up;st.cur.runs+=up;st.part.runs+=up;st.rnd+=up;st.cur.tok.push('R+'+fx(up));}
+        if(R.rup){
+          if(Math.abs(st.runs-Math.round(st.runs))>1e-9){const up=Math.ceil(st.runs)-st.runs;st.runs+=up;st.cur.runs+=up;st.part.runs+=up;st.rnd+=up;st.cur.tok.push('R+'+fx(up));}
+          Object.values(st.bat).forEach(b=>{if(Math.abs(b.runs-Math.round(b.runs))>1e-9)b.runs=Math.ceil(b.runs);});
+        }
         swap();st.lastBowler=st.bowler;st.bowler=null;st.cur=null;
       }
       check();
