@@ -609,11 +609,16 @@ const GASDB=(function(){
       auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
     });
     try{
-      const {data,error}=await creator.auth.signUp({email:email,password:password,options:{data:{display_name:name}}});
+      let {data,error}=await creator.auth.signUp({email:email,password:password,options:{data:{display_name:name}}});
       if(error)throw error;
       if(!data.user)throw new Error('Supabase did not return a user account.');
-      if(data.user.identities&&data.user.identities.length===0)throw new Error('An account with this email already exists. Use a new email address.');
-      const {error:pe}=await client.from('profiles').upsert({id:data.user.id,display_name:name,role:'operator'},{onConflict:'id'});
+      let user=data.user;
+      if(user.identities&&user.identities.length===0){
+        const existing=await creator.auth.signInWithPassword({email:email,password:password});
+        if(existing.error||!existing.data.user)throw new Error('An account already exists with this email. Enter its current password to grant operator access.');
+        user=existing.data.user;
+      }
+      const {error:pe}=await client.from('profiles').upsert({id:user.id,display_name:name,role:'operator'},{onConflict:'id'});
       if(pe)throw pe;
       return true;
     }finally{
@@ -1584,7 +1589,7 @@ async function operatorManageModal(){
   try{users=await GASDB.run('operatorList');}
   catch(e){return toast('Could not load operator accounts. Please try again.');}
   const list=users.length?users.map(u=>`<div class="row sp"><b>${esc(u.display_name||'Operator')}</b><span class="pill host">Operator</span></div>`).join(''):'<p class="note">No operator accounts found.</p>';
-  modal('Operator accounts',`<div class="col"><p class="note">Each operator signs in with their own email and password. Use a unique email address for each new login. If email confirmation is enabled in Supabase, the new operator must confirm their email before signing in.</p><h3>Current operators</h3><div class="col">${list}</div><h3>Add operator login</h3><label class="f">Operator name<input id="op-name" autocomplete="name" placeholder="Name shown while scoring"></label><label class="f">Email address<input id="op-email" type="email" autocomplete="off" placeholder="operator@example.com"></label><label class="f">Temporary password<input id="op-password" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><p class="note">Share the password securely with the operator. They can use this account to score a different match from another device.</p></div>`,`<button class="btn" data-a="close">Close</button><button class="btn p" data-a="operator-add">Create operator</button>`);
+  modal('Operator accounts',`<div class="col"><p class="note">Create a new login, or use an existing KPN Auction account to grant operator access. For an existing account, enter its current password. If email confirmation is enabled, a newly created account must confirm its email before signing in.</p><h3>Current operators</h3><div class="col">${list}</div><h3>Add operator login</h3><label class="f">Operator name<input id="op-name" autocomplete="name" placeholder="Name shown while scoring"></label><label class="f">Email address<input id="op-email" type="email" autocomplete="off" placeholder="operator@example.com"></label><label class="f">Temporary password<input id="op-password" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><p class="note">Share the password securely with the operator. They can use this account to score a different match from another device.</p></div>`,`<button class="btn" data-a="close">Close</button><button class="btn p" data-a="operator-add">Create operator</button>`);
 }
 async function operatorAdd(){
   const name=($('#op-name')?.value||'').trim(),email=($('#op-email')?.value||'').trim(),password=$('#op-password')?.value||'';
