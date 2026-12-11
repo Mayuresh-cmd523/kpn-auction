@@ -609,15 +609,17 @@ const GASDB=(function(){
       auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
     });
     try{
-      let {data,error}=await creator.auth.signUp({email:email,password:password,options:{data:{display_name:name}}});
-      if(error)throw error;
-      if(!data.user)throw new Error('Supabase did not return a user account.');
-      let user=data.user;
-      if(user.identities&&user.identities.length===0){
+      const signup=await creator.auth.signUp({email:email,password:password,options:{data:{display_name:name}}});
+      let user=signup.data&&signup.data.user;
+      if(signup.error||(user&&user.identities&&user.identities.length===0)){
         const existing=await creator.auth.signInWithPassword({email:email,password:password});
-        if(existing.error||!existing.data.user)throw new Error('An account already exists with this email. Enter its current password to grant operator access.');
+        if(existing.error||!existing.data.user){
+          if(signup.error)throw signup.error;
+          throw new Error('An account already exists with this email. Enter its current password to grant operator access.');
+        }
         user=existing.data.user;
       }
+      if(!user)throw new Error('Supabase did not return a user account.');
       const {error:pe}=await client.from('profiles').upsert({id:user.id,display_name:name,role:'operator'},{onConflict:'id'});
       if(pe)throw pe;
       return true;
