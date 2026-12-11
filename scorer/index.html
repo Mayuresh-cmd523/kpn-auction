@@ -243,7 +243,7 @@ function computeInnings(evs,cfg){
       if(!st.bowler||!st.cur||!st.S)continue;
       const w0=getW(st.bowler);
       if(w0.warn<R.fw){w0.warn++;st.cur.tok.push('DB');continue;}
-      e={t:'b',x:'nb',r:0};
+      e={t:'b',x:'nb',r:0,nfh:true};
     }
     if(e.t==='in'){
       const b=getB(e.id);
@@ -283,7 +283,7 @@ function computeInnings(evs,cfg){
       st.runs+=tot;bw.runs+=bowR;st.cur.runs+=tot;st.cur.bruns+=bowR;st.part.runs+=tot;
       if(legal){st.balls++;bw.balls++;st.cur.legal++;st.part.balls++;}
       if(run%2===1)swap();
-      if(x==='nb')st.freeHit=true;else if(legal)st.freeHit=false;
+      if(x==='nb'&&!e.nfh)st.freeHit=true;else if(legal)st.freeHit=false;
       if(e.w){
         const w=e.w;
         if(w.c)swap();
@@ -599,8 +599,31 @@ const GASDB=(function(){
     if(error)throw error;
     return data?{hid:user.id,name:data.display_name||user.email||'Operator',admin:data.role==='operator',role:data.role}:null;
   }
+  async function operatorList(){
+    const {data,error}=await client.from('profiles').select('id,display_name,role').eq('role','operator').order('display_name');
+    if(error)throw error;
+    return data||[];
+  }
+  async function addOperator(email,password,name){
+    const creator=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+      auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
+    });
+    try{
+      const {data,error}=await creator.auth.signUp({email:email,password:password,options:{data:{display_name:name}}});
+      if(error)throw error;
+      if(!data.user)throw new Error('Supabase did not return a user account.');
+      if(data.user.identities&&data.user.identities.length===0)throw new Error('An account with this email already exists. Use a new email address.');
+      const {error:pe}=await client.from('profiles').upsert({id:data.user.id,display_name:name,role:'operator'},{onConflict:'id'});
+      if(pe)throw pe;
+      return true;
+    }finally{
+      try{await creator.auth.signOut();}catch(e){}
+    }
+  }
   async function run(fn,...args){
     if(fn==='whoami')return whoami();
+    if(fn==='operatorList')return operatorList();
+    if(fn==='addOperator')return addOperator(args[0],args[1],args[2]);
     if(fn==='hostList')return[];
     if(fn==='login'){
       const {data,error}=await client.auth.signInWithPassword({email:args[0],password:args[1]});
@@ -1150,7 +1173,7 @@ function onRun(v){
 }
 function wicketModal(m,c,ev){
   const R=m.rl||{};
-  const free=c.freeHit||ev.x==='nb'||ev.x==='hft';
+  const free=c.freeHit||(ev.x==='nb'&&!ev.nfh)||ev.x==='hft';
   let kinds=[['bowled','Bowled'],['caught','Caught'],['lbw','LBW'],['stumped','Stumped'],['runout','Run out'],['hitwicket','Hit wicket'],['obstructing','Obstructing the field'],['handled','Handled the ball'],['hitballtwice','Hit the ball twice']];
   if(R.nolbw)kinds=kinds.filter(k=>k[0]!=='lbw');
   if(free)kinds=kinds.filter(k=>['runout','obstructing','handled','hitballtwice'].indexOf(k[0])>=0);
@@ -1399,6 +1422,7 @@ function viewSetup(){
   <div class="row sp"><h2>Fixtures</h2><span class="row"><button class="btn s" data-a="rr">Generate round robin</button><button class="btn p s" data-a="match-edit" data-id="">Add match</button></span></div>
   ${ms.map(m=>`<div class="card row sp"><span><b>Match ${esc(m.no)}</b> · ${esc(ts(m.ta))} v ${esc(ts(m.tb))} <span class="sub">${esc(m.stage||'Group')} · ${esc(m.status)}</span></span><span class="row"><a class="btn s" style="text-decoration:none" href="#match-${esc(m.id)}">Open</a><button class="btn s" data-a="match-edit" data-id="${esc(m.id)}">Edit</button>${m.status==='upcoming'?`<button class="btn s d" data-a="match-del" data-id="${esc(m.id)}">Delete</button>`:''}</span></div>`).join('')||'<p class="note">No fixtures yet.</p>'}
   ${lmw.length?`<div class="card note" style="color:var(--bad)">${lmw.map(esc).join('<br>')}</div>`:''}
+  ${operatorManagementCard()}
   ${hostLoginCard()}
   <h2>Data tools</h2>
   <div class="card row">${!teams.length&&!ms.length?'<button class="btn" data-a="sample">Load sample tournament</button>':''}${true?'<button class="btn d" data-a="reset">Delete all tournament data</button>':''}</div>`;
@@ -1541,7 +1565,7 @@ function viewRules(){
     ${row('No LBW','Enforced','LBW is removed from the wicket list.')}
     ${row('Same batters should not open','Warned','The opening selection shows who opened last match and asks for confirmation.')}
     ${row('Wide, no ball, free hit','Automatic','Counted as per cricket rules.')}
-    ${row('Fast bowling warnings','Automatic','The Fast ball button records two dead balls per bowler, then a no ball with a free hit.')}
+    ${row('Fast bowling warnings','Automatic','The Fast ball button records two dead balls per bowler, then a no ball without a free hit.')}
     ${row('Female over, male batter runs halved','Automatic','Every run in that over counts half. A banner shows when it applies.')}
     ${row('Female batter runs doubled','Automatic','Runs off the bat count double, in the batter score and the team total. Extras are not doubled. Against a female bowler, normal scoring applies.')}
     ${row('High full toss','Automatic','The High full toss button records a no ball, counts the runs as extras and gives no free hit.')}
@@ -1552,6 +1576,29 @@ function viewRules(){
 
 /* ---------- host logins ---------- */
 function genPin(){const r=new Uint32Array(1);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(r);else r[0]=Math.random()*4294967296;return String(1000+(r[0]%9000));}
+function operatorManagementCard(){
+  return `<div class="card col"><div class="row sp"><h3>Operator accounts</h3><button class="btn p s" data-a="operator-manage">Manage operators</button></div><p class="note">Create a separate login for each scorer. Each operator should use their own device and account; different matches can then be scored at the same time.</p></div>`;
+}
+async function operatorManageModal(){
+  let users=[];
+  try{users=await GASDB.run('operatorList');}
+  catch(e){return toast('Could not load operator accounts. Please try again.');}
+  const list=users.length?users.map(u=>`<div class="row sp"><span><b>${esc(u.display_name||'Operator')}</b><div class="sub">${esc(u.id)}</div></span><span class="pill host">Operator</span></div>`).join(''):'<p class="note">No operator accounts found.</p>';
+  modal('Operator accounts',`<div class="col"><p class="note">Each operator signs in with their own email and password. Use a unique email address for each new login. If email confirmation is enabled in Supabase, the new operator must confirm their email before signing in.</p><h3>Current operators</h3><div class="col">${list}</div><h3>Add operator login</h3><label class="f">Operator name<input id="op-name" autocomplete="name" placeholder="Name shown while scoring"></label><label class="f">Email address<input id="op-email" type="email" autocomplete="off" placeholder="operator@example.com"></label><label class="f">Temporary password<input id="op-password" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><p class="note">Share the password securely with the operator. They can use this account to score a different match from another device.</p></div>`,`<button class="btn" data-a="close">Close</button><button class="btn p" data-a="operator-add">Create operator</button>`);
+}
+async function operatorAdd(){
+  const name=($('#op-name')?.value||'').trim(),email=($('#op-email')?.value||'').trim(),password=$('#op-password')?.value||'';
+  if(!name||!email||!password)return toast('Enter the operator name, email and password.');
+  if(password.length<8)return toast('Use a password with at least 8 characters.');
+  try{
+    await GASDB.run('addOperator',email,password,name);
+    toast('Operator account created.');
+    await operatorManageModal();
+  }catch(e){
+    const msg=e&&e.message?e.message:'Could not create the operator account.';
+    toast(msg.length>150?msg.slice(0,150):msg);
+  }
+}
 function hostLoginCard(){
   return `<h2>Backup and restore</h2><div class="card col note"><div>Scores, teams and fixtures are stored securely in the KPN cloud and sync live across devices. Download a JSON backup whenever you need an offline copy.</div>
   <div class="row"><button class="btn p" onclick="kpnBackup()">Download backup</button><label class="btn" style="cursor:pointer">Restore backup<input type="file" accept=".json,application/json" style="display:none" onchange="kpnRestore(this)"></label></div></div>`;
@@ -1658,6 +1705,7 @@ const A={
   reopen:(d)=>confirmModal('Reopen this match for scoring corrections? The result is cleared until you confirm again.','reopen-ok',d.id,'Reopen'),
   'reopen-ok':async(d)=>{if(!(await acquireMatchLock(d.id)))return;closeModal();mutate(d.id,['res','status','lock'],n=>{n.res=undefined;n.status=n.inn&&n.inn.length?'live':'upcoming';n.lock=lockObj();});},
   'host-login':loginModal,'login-ok':loginOk,logout:logout,
+  'operator-manage':operatorManageModal,'operator-add':operatorAdd,
   'cf-save':cfSave,
   'team-edit':(d)=>teamModal(d.id),'team-ok':(d)=>teamOk(d.id),
   'team-del':(d)=>confirmModal('Delete this team? Existing matches that use it will show "Team".','team-del-ok',d.id,'Delete'),
