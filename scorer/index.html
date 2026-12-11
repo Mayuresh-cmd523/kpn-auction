@@ -919,22 +919,15 @@ function viewMatches(){
 const isFg=id=>!!(PL[id]&&PL[id].g==='F');
 function awardFor(m){
   const A=computeAwards([m],derived,isFg),pm=A.per[m.id]||{M:[],F:[]},r=m.res||{};
-  const pick=(g,key)=>{
-    const v=r[key];
-    if(v===undefined||v==='auto')return pm[g][0]||null;
-    if(!v)return null;
-    return pm[g].find(x=>x.id===v)||{id:v,g:g,pts:0,runs:0,balls:0,wk:0,bb:0,br:0,ct:0,st:0,ro:0,f4:0,s6:0,mdn:0};
-  };
-  return{M:pick('M','mm'),F:pick('F','mf'),pm:pm};
+  const all=pm.M.concat(pm.F).sort((a,b)=>b.pts-a.pts||(b.runs+b.wk*20)-(a.runs+a.wk*20)||(a.id<b.id?-1:1));
+  const v=r.mom;
+  const pick=v===undefined||v==='auto'?(all[0]||null):!v?null:all.find(x=>x.id===v)||{id:v,g:isFg(v)?'F':'M',pts:0,runs:0,balls:0,wk:0,bb:0,br:0,ct:0,st:0,ro:0,f4:0,s6:0,mdn:0};
+  return{mom:pick,pm:pm,all:all};
 }
 function awardLine(m){
   if(m.status!=='completed')return '';
-  const r=m.res||{};
-  if(r.mm===undefined&&r.mf===undefined&&r.mom)return `<div class="aw-line">Player of the match: ${esc(nm(r.mom))}</div>`;
-  const a=awardFor(m),t=[];
-  if(a.M)t.push(`<div>Player of the match, male: <b>${esc(nm(a.M.id))}</b></div>`);
-  if(a.F)t.push(`<div>Player of the match, female: <b>${esc(nm(a.F.id))}</b></div>`);
-  return t.length?`<div class="aw-line">${t.join('')}</div>`:'';
+  const a=awardFor(m);
+  return a.mom?`<div class="aw-line">Player of the match: <b>${esc(nm(a.mom.id))}</b> <span class="gt${a.mom.g==='F'?' f':''}">${a.mom.g==='F'?'F':'M'}</span></div>`:'';
 }
 const AWI={
   trophy:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm-1 4v1a2 2 0 0 0 1.2 1.8A5 5 0 0 1 7 8V7H6zm12 0h-1v1c0 .6-.1 1.2-.2 1.8A2 2 0 0 0 18 8V7z"/></svg>',
@@ -970,7 +963,7 @@ function matchStatsHtml(m,Sx){
   const done=m.status==='completed';
   const a=awardFor(m);
   const dP=p=>fx(p.pts)+' impact points';
-  let h=`<div class="awg">${awCard(done?'Player of the match · male':'Leading now · male','star',a.M,a.M?dP(a.M):'')}${awCard(done?'Player of the match · female':'Leading now · female','star',a.F,a.F?dP(a.F):'')}</div>`;
+  let h=`<div class="awg">${awCard(done?'Player of the match':'Leading now','star',a.mom,a.mom?dP(a.mom):'','big')}</div>`;
   const cols=[0,1].filter(i=>Sx[i]);
   const val=(i,f)=>Sx[i]?f(Sx[i],m.inn[i]):'-';
   const topBat=st=>{const b=Object.values(st.bat).sort((x,y)=>y.runs-x.runs)[0];return b&&b.runs>0?`${esc(nm(b.id))} ${fx(b.runs)} (${b.balls})`:'-';};
@@ -1346,29 +1339,24 @@ function finalizeModal(id){
   const sg=suggest(m);
   const xi=[].concat((m.xi&&m.xi[m.ta])||[],(m.xi&&m.xi[m.tb])||[]);
   const aw=awardFor(m),r=m.res||{};
-  const sel=(g,key,au)=>{
-    const cur=r[key];
-    const opts=xi.filter(p=>(PL[p]&&PL[p].g==='F')===(g==='F')).map(p=>`<option value="${esc(p)}"${cur===p?' selected':''}>${esc(nm(p))} (${esc(ts(PL[p]&&PL[p].team))})</option>`).join('');
-    const auto=(cur===undefined||cur==='auto');
-    return `<option value="auto"${auto?' selected':''}>Auto${au?': '+esc(nm(au.id))+' ('+fx(au.pts)+' pts)':': none'}</option><option value=""${cur===''||cur===null?' selected':''}>Not awarded</option>${opts}`;
-  };
-  const best=g=>aw.pm[g][0]||null;
+  const opts=xi.map(p=>`<option value="${esc(p)}"${r.mom===p?' selected':''}>${esc(nm(p))} · ${PL[p]&&PL[p].g==='F'?'Female':'Male'} (${esc(ts(PL[p]&&PL[p].team))})</option>`).join('');
+  const auto=r.mom===undefined||r.mom==='auto';
+  const best=aw.all[0]||null;
   modal('Confirm result',`<label class="f">Outcome<select id="fr-o">${sg?`<option value="sg">${esc(sg.txt)}</option>`:''}<option value="tie">Match tied</option><option value="nr">No result</option><option value="ab">Abandoned</option><option value="aw-${esc(m.ta)}">${esc(tn(m.ta))} awarded the match</option><option value="aw-${esc(m.tb)}">${esc(tn(m.tb))} awarded the match</option></select></label>
-    <label class="f">Player of the match · male<select id="fr-mm">${sel('M','mm',best('M'))}</select></label>
-    <label class="f">Player of the match · female<select id="fr-mf">${sel('F','mf',best('F'))}</select></label>
-    <p class="note">Auto picks the player with the most impact points in this match. You can choose another player.</p>`,
+    <label class="f">Player of the match<select id="fr-mom"><option value="auto"${auto?' selected':''}>Auto${best?': '+esc(nm(best.id))+' ('+fx(best.pts)+' pts)':': none'}</option><option value="">Not awarded</option>${opts}</select></label>
+    <p class="note">Auto picks the player with the highest impact points across both teams, male or female. You can override the automatic choice.</p>`,
     `<button class="btn" data-a="close">Cancel</button><button class="btn p" data-a="fin-ok" data-id="${esc(id)}">Save result</button>`);
 }
 function finOk(id){
   const m=S.matches[id];if(!m)return;
-  const o=$('#fr-o').value,mm=$('#fr-mm').value,mf=$('#fr-mf').value;
+  const o=$('#fr-o').value,mom=$('#fr-mom').value;
   let res;
   if(o==='sg')res=suggest(m);
   else if(o==='tie')res={type:'tie',w:null,txt:'Match tied'};
   else if(o==='nr')res={type:'nr',w:null,txt:'No result'};
   else if(o==='ab')res={type:'ab',w:null,txt:'Match abandoned'};
   else{const w=o.slice(3);res={type:'aw',w:w,txt:tn(w)+' awarded the match'};}
-  res=Object.assign({},res,{mm:mm,mf:mf,mom:null});
+  res=Object.assign({},res,{mom:mom});
   closeModal();
   mutate(id,['res','status','lock'],n=>{n.res=res;n.status=(res.type==='ab')?'abandoned':'completed';delete n.lock;n.lock=undefined;});
   toast('Result saved');
