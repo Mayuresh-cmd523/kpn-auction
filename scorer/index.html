@@ -282,7 +282,7 @@ function computeInnings(evs,cfg){
       st.runs+=tot;bw.runs+=bowR;st.cur.runs+=tot;st.cur.bruns+=bowR;st.part.runs+=tot;
       if(legal){st.balls++;bw.balls++;st.cur.legal++;st.part.balls++;}
       if(run%2===1)swap();
-      if(x==='nb'&&!e.nfh)st.freeHit=true;else if(legal)st.freeHit=false;
+      if(legal)st.freeHit=false;
       if(e.w){
         const w=e.w;
         if(w.c)swap();
@@ -1306,7 +1306,7 @@ function onRun(v){
 }
 function wicketModal(m,c,ev){
   const R=m.rl||{};
-  const free=c.freeHit||(ev.x==='nb'&&!ev.nfh)||ev.x==='hft';
+  const free=c.freeHit;
   let kinds=[['bowled','Bowled'],['caught','Caught'],['lbw','LBW'],['stumped','Stumped'],['runout','Run out'],['hitwicket','Hit wicket'],['obstructing','Obstructing the field'],['handled','Handled the ball'],['hitballtwice','Hit the ball twice']];
   if(R.nolbw)kinds=kinds.filter(k=>k[0]!=='lbw');
   if(free)kinds=kinds.filter(k=>['runout','obstructing','handled','hitballtwice'].indexOf(k[0])>=0);
@@ -1708,7 +1708,7 @@ function viewRules(){
     ${row('Two female bowlers must bowl','Enforced','When overs run short, only female bowlers can be picked for the next over.')}
     ${row('No LBW','Enforced','LBW is removed from the wicket list.')}
     ${row('Same batters should not open','Warned','The opening selection shows who opened last match and asks for confirmation.')}
-    ${row('Wide, no ball, free hit','Automatic','Counted as per cricket rules.')}
+    ${row('Wide and no ball','Automatic','Counted according to the tournament scoring rules. No ball does not award a free hit.')}
     ${row('Fast bowling warnings','Automatic','The Fast ball button records two dead balls per bowler, then a no ball without a free hit.')}
     ${row('Female over, male batter runs halved','Automatic','Every run in that over counts half. A banner shows when it applies.')}
     ${row('Female batter runs doubled','Automatic','Runs off the bat count double, in the batter score and the team total. Extras are not doubled. Against a female bowler, normal scoring applies.')}
