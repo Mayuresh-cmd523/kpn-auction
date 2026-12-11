@@ -622,7 +622,10 @@ const GASDB=(function(){
     channel=client.channel('kpn-scorer-'+table+'-'+Math.random().toString(36).slice(2));
     channel.on('postgres_changes',{event:'*',schema:'public',table},onChange).subscribe((status,e)=>{
       if(status==='SUBSCRIBED')refresh();
-      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){if(err)err(e||new Error(status));}
+      else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+        const re=new Error(status);re.realtime=true;if(e)re.cause=e;
+        if(err)err(re);
+      }
     });
     return()=>{dead=true;if(publishTimer)clearTimeout(publishTimer);if(channel)client.removeChannel(channel);};
   }
@@ -852,9 +855,13 @@ async function boot(){
   });
 }
 function subscribe(){
-  const fail=()=>{S.err='read';render();};
-  S.db.doc('config/main').onSnapshot(s=>{S.cfg=s.exists?clone(s.data()):null;S.loaded.cfg=true;sched();},fail);
-  S.db.collection('teams').onSnapshot(s=>{const t={};s.docs.forEach(d=>{t[d.id]=Object.assign({id:d.id},clone(d.data()));});S.teams=t;PL=buildPL();S.loaded.teams=true;sched();},fail);
+  const fail=e=>{
+    if(e&&e.realtime){console.warn('Realtime connection interrupted; waiting for automatic reconnect.',e);return;}
+    S.err='read';render();
+  };
+  const recovered=()=>{if(S.loaded.cfg&&S.loaded.teams&&S.loaded.matches)S.err='';};
+  S.db.doc('config/main').onSnapshot(s=>{S.cfg=s.exists?clone(s.data()):null;S.loaded.cfg=true;recovered();sched();},fail);
+  S.db.collection('teams').onSnapshot(s=>{const t={};s.docs.forEach(d=>{t[d.id]=Object.assign({id:d.id},clone(d.data()));});S.teams=t;PL=buildPL();S.loaded.teams=true;recovered();sched();},fail);
   S.db.collection('matches').onSnapshot(s=>{
     const o={};
     s.docs.forEach(d=>{
@@ -863,7 +870,7 @@ function subscribe(){
       else if(S.raw[id]===d.metadata.updatedAt&&S.matches[id]){o[id]=S.matches[id];}
       else{o[id]=Object.assign({id:id},clone(raw));S.raw[id]=d.metadata.updatedAt;}
     });
-    S.matches=o;S.loaded.matches=true;sched();
+    S.matches=o;S.loaded.matches=true;recovered();sched();
   },fail);
 }
 let dirty=false,raf=0;
