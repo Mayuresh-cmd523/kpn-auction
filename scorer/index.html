@@ -690,7 +690,7 @@ const GASDB=(function(){
     if(!user)return null;
     const {data,error}=await client.from('profiles').select('display_name,role').eq('id',user.id).maybeSingle();
     if(error)throw error;
-    return data?{hid:user.id,name:data.display_name||user.email||'Operator',admin:data.role==='operator',role:data.role}:null;
+    return data?{hid:user.id,name:data.display_name||user.email||'Operator',admin:data.role==='operator',manager:user.id==='0261eacf-c7da-43b8-8e2f-5f6783d24cb3',role:data.role}:null;
   }
   async function operatorList(){
     const {data,error}=await client.from('profiles').select('id,display_name,role').eq('role','operator').order('display_name');
@@ -724,13 +724,20 @@ const GASDB=(function(){
     if(fn==='whoami')return whoami();
     if(fn==='operatorList')return operatorList();
     if(fn==='addOperator')return addOperator(args[0],args[1],args[2]);
+    if(fn==='removeOperator'){
+      const {data:{user}}=await client.auth.getUser();
+      if(!user||user.id!=='0261eacf-c7da-43b8-8e2f-5f6783d24cb3')throw new Error('Only the designated administrator can manage operators.');
+      const {error}=await client.from('profiles').update({role:'viewer'}).eq('id',args[0]).eq('role','operator');
+      if(error)throw error;
+      return true;
+    }
     if(fn==='hostList')return[];
     if(fn==='login'){
       const {data,error}=await client.auth.signInWithPassword({email:args[0],password:args[1]});
       if(error)return{error:'invalid'};
       const {data:profile,error:pe}=await client.from('profiles').select('display_name,role').eq('id',data.user.id).maybeSingle();
       if(pe||!profile||profile.role!=='operator'){await client.auth.signOut();return{error:'forbidden'};}
-      return{hid:data.user.id,name:profile.display_name||data.user.email||'Operator',admin:true};
+      return{hid:data.user.id,name:profile.display_name||data.user.email||'Operator',admin:true,manager:data.user.id==='0261eacf-c7da-43b8-8e2f-5f6783d24cb3'};
     }
     if(fn==='logout'){const {error}=await client.auth.signOut();if(error)throw error;return true;}
     if(fn==='claimMatch'){
@@ -872,15 +879,15 @@ async function boot(){
   try{
     const w=await GASDB.run('whoami');
     S.hosts={};S.loaded.hosts=true;
-    if(w&&w.hid&&w.admin){S.hostId=w.hid;S.userName=w.name;S.isHost=true;S.isAdmin=true;window.KPN_SCORER_OWNER=w.name;}
+    if(w&&w.hid&&w.admin){S.hostId=w.hid;S.userName=w.name;S.isHost=true;S.isAdmin=true;S.isManager=!!w.manager;window.KPN_SCORER_OWNER=w.name;}
   }catch(e){S.hosts={};S.loaded.hosts=true;console.error('Auth profile check failed',e);}
   subscribe();render();
   GASDB.client.auth.onAuthStateChange((_event,session)=>{
     setTimeout(async()=>{
-      if(!session){S.hostId=null;S.userName='';S.isHost=false;S.isAdmin=false;window.KPN_SCORER_OWNER='Operator';}
+      if(!session){S.hostId=null;S.userName='';S.isHost=false;S.isAdmin=false;S.isManager=false;window.KPN_SCORER_OWNER='Operator';}
       else{
-        try{const w=await GASDB.run('whoami');if(w&&w.admin){S.hostId=w.hid;S.userName=w.name;S.isHost=true;S.isAdmin=true;window.KPN_SCORER_OWNER=w.name;}else{S.hostId=null;S.userName='';S.isHost=false;S.isAdmin=false;}}
-        catch(e){S.hostId=null;S.userName='';S.isHost=false;S.isAdmin=false;}
+        try{const w=await GASDB.run('whoami');if(w&&w.admin){S.hostId=w.hid;S.userName=w.name;S.isHost=true;S.isAdmin=true;S.isManager=!!w.manager;window.KPN_SCORER_OWNER=w.name;}else{S.hostId=null;S.userName='';S.isHost=false;S.isAdmin=false;S.isManager=false;}}
+        catch(e){S.hostId=null;S.userName='';S.isHost=false;S.isAdmin=false;S.isManager=false;}
       }
       render();
     },0);
@@ -1721,16 +1728,19 @@ function viewRules(){
 /* ---------- host logins ---------- */
 function genPin(){const r=new Uint32Array(1);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(r);else r[0]=Math.random()*4294967296;return String(1000+(r[0]%9000));}
 function operatorManagementCard(){
-  return `<div class="card col"><div class="row sp"><h3>Operator accounts</h3><button class="btn p s" data-a="operator-manage">Manage operators</button></div><p class="note">Create a separate login for each scorer. Each operator should use their own device and account; different matches can then be scored at the same time.</p></div>`;
+  if(!S.isManager)return '';
+  return `<div class="card col"><div class="row sp"><h3>Operator accounts</h3><button class="btn p s" data-a="operator-manage">Manage operators</button></div><p class="note">Only the designated administrator can add, change or remove operator access.</p></div>`;
 }
 async function operatorManageModal(){
   let users=[];
   try{users=await GASDB.run('operatorList');}
   catch(e){return toast('Could not load operator accounts. Please try again.');}
-  const list=users.length?users.map(u=>`<div class="row sp"><b>${esc(u.display_name||'Operator')}</b><span class="pill host">Operator</span></div>`).join(''):'<p class="note">No operator accounts found.</p>';
-  modal('Operator accounts',`<div class="col"><p class="note">Create a new login, or use an existing KPN Auction account to grant operator access. For an existing account, enter its current password. If email confirmation is enabled, a newly created account must confirm its email before signing in.</p><h3>Current operators</h3><div class="col">${list}</div><h3>Add operator login</h3><label class="f">Operator name<input id="op-name" autocomplete="name" placeholder="Name shown while scoring"></label><label class="f">Email address<input id="op-email" type="email" autocomplete="off" placeholder="operator@example.com"></label><label class="f">Temporary password<input id="op-password" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><p class="note">Share the password securely with the operator. They can use this account to score a different match from another device.</p></div>`,`<button class="btn" data-a="close">Close</button><button class="btn p" data-a="operator-add">Create operator</button>`);
+  const list=users.length?users.map(u=>`<div class="row sp"><b>${esc(u.display_name||'Operator')}</b><span class="row"><span class="pill host">Operator</span>${u.id!=='0261eacf-c7da-43b8-8e2f-5f6783d24cb3'?`<button class="btn s d" data-a="operator-remove" data-id="${esc(u.id)}">Remove</button>`:'<span class="sub">Administrator</span>'}</span></div>`).join(''):'<p class="note">No operator accounts found.</p>';
+  if(!S.isManager)return toast('Only the designated administrator can manage operators.');
+  modal('Operator accounts',`<div class="col"><p class="note">Create a new login, or use an existing KPN Auction account to grant operator access. For an existing account, enter its current password. Removing an operator changes their role to Viewer; it does not delete their login.</p><h3>Current operators</h3><div class="col">${list}</div><h3>Add operator login</h3><label class="f">Operator name<input id="op-name" autocomplete="name" placeholder="Name shown while scoring"></label><label class="f">Email address<input id="op-email" type="email" autocomplete="off" placeholder="operator@example.com"></label><label class="f">Temporary password<input id="op-password" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><p class="note">Share the password securely with the operator. They can use this account to score a different match from another device.</p></div>`,`<button class="btn" data-a="close">Close</button><button class="btn p" data-a="operator-add">Create operator</button>`);
 }
 async function operatorAdd(){
+  if(!S.isManager)return toast('Only the designated administrator can manage operators.');
   const name=($('#op-name')?.value||'').trim(),email=($('#op-email')?.value||'').trim(),password=$('#op-password')?.value||'';
   if(!name||!email||!password)return toast('Enter the operator name, email and password.');
   if(password.length<8)return toast('Use a password with at least 8 characters.');
@@ -1849,7 +1859,10 @@ const A={
   reopen:(d)=>confirmModal('Reopen this match for scoring corrections? The result is cleared until you confirm again.','reopen-ok',d.id,'Reopen'),
   'reopen-ok':async(d)=>{if(!(await acquireMatchLock(d.id)))return;closeModal();mutate(d.id,['res','status','lock'],n=>{n.res=undefined;n.status=n.inn&&n.inn.length?'live':'upcoming';n.lock=lockObj();});},
   'host-login':loginModal,'login-ok':loginOk,logout:logout,
-  'operator-manage':operatorManageModal,'operator-add':operatorAdd,
+  'operator-manage':()=>S.isManager?operatorManageModal():toast('Only the designated administrator can manage operators.'),
+  'operator-add':operatorAdd,
+  'operator-remove':(d)=>{if(!S.isManager)return toast('Only the designated administrator can manage operators.');confirmModal('Remove operator access for this account? The login will remain active as a Viewer.','operator-remove-ok',d.id,'Remove access');},
+  'operator-remove-ok':async(d)=>{if(!S.isManager)return toast('Only the designated administrator can manage operators.');try{await GASDB.run('removeOperator',d.id);toast('Operator access removed.');await operatorManageModal();}catch(e){toast(e.message||'Could not remove operator access.');}}, 
   'cf-save':cfSave,
   'team-edit':(d)=>teamModal(d.id),'team-ok':(d)=>teamOk(d.id),
   'team-del':(d)=>confirmModal('Delete this team? Existing matches that use it will show "Team".','team-del-ok',d.id,'Delete'),
