@@ -1782,12 +1782,12 @@ async function loginOk(){
   try{r=await GASDB.run('login',email.value.trim(),pin.value);}
   catch(e){return toast('Could not connect to Supabase. Check your internet connection.');}
   if(!r||r.error)return toast(r&&r.error==='forbidden'?'This account is not an authorised KPN operator.':'Incorrect email or password.');
-  S.hostId=r.hid;S.userName=r.name;S.isHost=true;S.isAdmin=true;S.pub=false;window.KPN_SCORER_OWNER=r.name;
+  S.hostId=r.hid;S.userName=r.name;S.isHost=true;S.isAdmin=true;S.isManager=!!r.manager;S.pub=false;window.KPN_SCORER_OWNER=r.name;
   closeModal();render();toast('Logged in as '+hostName());
 }
 async function logout(){
   try{await GASDB.run('logout');}catch(e){}
-  S.hostId=null;S.userName='';S.isHost=false;S.isAdmin=false;S.pub=false;window.KPN_SCORER_OWNER='Operator';
+  S.hostId=null;S.userName='';S.isHost=false;S.isAdmin=false;S.isManager=false;S.pub=false;window.KPN_SCORER_OWNER='Operator';
   if(S.route==='setup')location.hash='#live';
   render();
 }
